@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Download, FileText, LoaderCircle, LogIn, Receipt, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, Eye, FileText, LoaderCircle, LogIn, Receipt, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { PayloadView } from "@/components/shared/payload-view";
 import { EmptyBlock, ErrorBanner, Field, LoadingBlock, Panel, StatusBadge, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
+import { useDocumentPreview } from "@/hooks/use-document-preview";
 import { useServiceLabels } from "@/hooks/use-service-labels";
 import { AuthApiError } from "@/lib/auth-api";
+import { extensionFor } from "@/lib/document-preview";
 import { openBlob } from "@/lib/download";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { ApplicationStatus, IssuedDocument, StaffApplication, TimelineEntry } from "@/lib/types";
+import type { ApplicationStatus, IssuedDocument, SchemaField, SchemaStep, StaffApplication, TimelineEntry } from "@/lib/types";
 
 type Action = "start-review" | "approve" | "return" | "reject" | "accept" | "validate";
 
@@ -26,6 +29,23 @@ const needsReason = new Set<Action>(["return", "reject"]);
 const destructive = new Set<Action>(["reject", "return"]);
 
 type Signature = { signed_at: string; valid: boolean; key_fingerprint: string };
+
+/** Libellé du champ d'une pièce, retrouvé dans le schéma du formulaire (à défaut, la clé technique). */
+function documentLabel(steps: SchemaStep[] | undefined, fieldKey: string): string {
+  const search = (fields: SchemaField[]): string | undefined => {
+    for (const field of fields) {
+      if (field.field_key === fieldKey) return field.label_fr ?? field.label;
+      const nested = field.sub_fields ? search(field.sub_fields) : undefined;
+      if (nested) return nested;
+    }
+    return undefined;
+  };
+  for (const step of steps ?? []) {
+    const found = search(step.fields ?? []);
+    if (found) return found;
+  }
+  return fieldKey;
+}
 
 function errorMessage(caught: unknown): string {
   return caught instanceof AuthApiError || caught instanceof Error ? caught.message : "";
@@ -40,6 +60,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
   const timeline = useApiResource<TimelineEntry[]>(`${base}/timeline`);
   const issued = useApiResource<IssuedDocument[]>(`${base}/issued-documents`);
 
+  const preview = useDocumentPreview((documentKey) => authenticatedDownload(`${base}/documents/${documentKey}`));
   const [signature, setSignature] = useState<Signature | null>(null);
   const [reason, setReason] = useState("");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -109,9 +130,9 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
     if (blob) openBlob(blob);
   }
 
-  async function openDocument(documentKey: string) {
+  async function openDocument(documentKey: string, fileName: string) {
     const blob = await run(`doc-${documentKey}`, () => authenticatedDownload(`${base}/documents/${documentKey}`));
-    if (blob) openBlob(blob);
+    if (blob) openBlob(blob, fileName);
   }
 
   async function openIssued(document: IssuedDocument) {
@@ -119,6 +140,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
     if (blob) openBlob(blob);
   }
 
+  const returnCount = (timeline.data ?? []).filter((entry) => entry.to_status === "returned").length;
   const availableActions = current ? (actionsByRole[user?.role ?? ""]?.[current.status] ?? []) : [];
 
   return (
@@ -152,16 +174,26 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
               <h2 className="border-b border-[#edf0e9] px-5 py-4 text-base font-semibold text-[#23392b]">{t("staff.review.documents")}</h2>
               {(current.documents ?? []).length === 0 ? <EmptyBlock message={t("common.empty")} /> : (
                 <ul className="divide-y divide-[#edf0e9]">
-                  {(current.documents ?? []).map((document) => (
-                    <li key={document.key} className="flex items-center gap-3 px-5 py-3.5">
-                      <FileText className="size-4 shrink-0 text-[#38714a]" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-sm text-[#334a39]">{document.field_key}</span>
-                      <span className="text-xs text-[#879187]">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
-                      <Button type="button" variant="outline" size="sm" disabled={pendingAction === `doc-${document.key}`} onClick={() => void openDocument(document.key)}>
-                        {pendingAction === `doc-${document.key}` ? <LoaderCircle className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}{t("staff.review.document.download")}
-                      </Button>
-                    </li>
-                  ))}
+                  {(current.documents ?? []).map((document) => {
+                    const label = documentLabel(current.form_schema?.steps, document.field_key);
+                    const open = preview.activeKey === document.key;
+                    return (
+                      <li key={document.key} className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <FileText className="size-4 shrink-0 text-[#38714a]" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate text-sm text-[#334a39]">{label}</span>
+                          <span className="text-xs text-[#879187]">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
+                          <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => (open ? preview.close() : void preview.show(document))}>
+                            <Eye className="size-3.5" />{t("ex.preview.open")}
+                          </Button>
+                          <Button type="button" variant="outline" size="sm" disabled={pendingAction === `doc-${document.key}`} onClick={() => void openDocument(document.key, `${label}.${extensionFor(document.mime_type)}`)}>
+                            {pendingAction === `doc-${document.key}` ? <LoaderCircle className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}{t("staff.review.document.download")}
+                          </Button>
+                        </div>
+                        {open ? <DocumentPreviewPanel title={label} fileName={`${label}.${extensionFor(document.mime_type)}`} preview={preview} /> : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </Panel>
@@ -172,7 +204,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
                 <ol className="space-y-4 px-5 py-5">
                   {(timeline.data ?? []).map((entry) => (
                     <li key={`${entry.created_at}-${entry.to_status}`} className="border-l-2 border-[#d6e6da] pl-4">
-                      <p className="flex flex-wrap items-center gap-2 text-sm text-[#334a39]"><StatusBadge status={entry.to_status} /><span className="text-xs text-[#879187]">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-[#334a39]"><StatusBadge status={entry.to_status} />{entry.actor_role ? <span className="text-xs font-medium text-[#56685b]">{t(`shell.role.${entry.actor_role}` as MessageKey)}</span> : null}<span className="text-xs text-[#879187]">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
                       {entry.reason ? <p className="mt-1.5 text-sm text-[#56685b]">{entry.reason}</p> : null}
                     </li>
                   ))}
@@ -182,10 +214,20 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
           </div>
 
           <aside className="space-y-6">
-            {availableActions.length > 0 ? (
+            {availableActions.length === 0 ? (
+              <Panel>
+                <div className="space-y-2 p-5">
+                  <h2 className="text-base font-semibold text-[#23392b]">{t("common.actions")}</h2>
+                  <p role="status" className="text-sm text-[#56685b]">{t(`staff.decision.none.${current.status}` as MessageKey)}</p>
+                </div>
+              </Panel>
+            ) : (
               <Panel>
                 <div className="space-y-4 p-5">
                   <h2 className="text-base font-semibold text-[#23392b]">{t("common.actions")}</h2>
+                  {returnCount >= 2 ? (
+                    <p role="status" className="rounded-xl border border-[#f0d9a8] bg-[#fff8e8] px-3 py-2 text-xs text-[#7a5a14]">{t("staff.decision.repeatedReturns", { count: String(returnCount) })}</p>
+                  ) : null}
                   {availableActions.some((action) => needsReason.has(action)) ? (
                     <Field label={t("staff.action.reason")} htmlFor="decision-reason">
                       <textarea id="decision-reason" rows={3} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} className={`${inputClass} h-auto py-2.5`} />
@@ -201,7 +243,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
                   </div>
                 </div>
               </Panel>
-            ) : null}
+            )}
 
             {isSupervisor && (current.status === "accepted" || signature) ? (
               <SignaturePanel applicationBase={base} signature={signature} onSigned={reloadAll} />

@@ -114,7 +114,7 @@ test("annulation : le dossier redevient un brouillon modifiable", async ({ page 
   await shot(page, "12-annulation");
 });
 
-test("prestation gratuite : aucun paiement, dépôt direct", async ({ page }) => {
+test("prestation gratuite : dépôt direct, puis l'agent visualise les pièces", async ({ page, browser }) => {
   await page.goto("/dashboard/services");
   await page.getByRole("link", { name: /État civil/ }).click();
   await shot(page, "13-gratuit-catalogue");
@@ -142,4 +142,86 @@ test("prestation gratuite : aucun paiement, dépôt direct", async ({ page }) =>
   await shot(page, "14-gratuit-final");
   await page.getByRole("button", { name: "Soumettre" }).click();
   await expect(page.getByText(/Votre dossier a été déposé/)).toBeVisible();
+
+  // Côté agent : la même pièce s'affiche dans la revue du dossier, avec le libellé du champ.
+  const applicationKey = /applications\/([0-9A-Za-z]+)/.exec(page.url())?.[1];
+  expect(applicationKey).toBeTruthy();
+  const agentContext = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3100" });
+  const agent = await agentContext.newPage();
+  await agent.goto("/login");
+  await agent.getByLabel("Adresse e-mail").fill(process.env.E2E_AGENT_EMAIL ?? "agent-e2e@example.test");
+  await agent.getByLabel("Mot de passe").first().fill(process.env.E2E_AGENT_PASSWORD ?? "Agent-E2e-Pass-123");
+  await agent.getByRole("button", { name: "Se connecter" }).click();
+  await agent.waitForURL(/\/staff/);
+  await agent.goto(`/staff/applications/${applicationKey}`);
+  await agent.getByRole("button", { name: "Aperçu" }).first().click();
+  await expect(agent.getByTestId("document-preview").locator("iframe")).toBeVisible();
+  await agent.screenshot({ path: path.join(__dirname, "..", "test-results", "17-apercu-agent.png"), fullPage: true });
+  await agent.getByRole("button", { name: "Fermer l'aperçu" }).click();
+  await expect(agent.getByTestId("document-preview")).toHaveCount(0);
+  await agentContext.close();
+});
+
+test("pièce : voir puis supprimer une pièce envoyée", async ({ page }) => {
+  await startPilotApplication(page);
+  await page.getByLabel("Prénoms").fill("Awa");
+  await page.getByLabel(/^Nom/).fill("Piece");
+  await next(page).click();
+  await expect(page.getByText(/Étape 2 sur 4/)).toBeVisible();
+
+  const pdf = { name: "piece.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") };
+  await page.getByLabel("Premier document à comparer").setInputFiles(pdf);
+  await expect(saved(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Voir" }).click();
+  await expect(page.getByTestId("document-preview").locator("iframe")).toBeVisible();
+  await shot(page, "16-apercu-usager");
+  await page.getByRole("button", { name: "Fermer l'aperçu" }).click();
+  await expect(page.getByTestId("document-preview")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await expect(saved(page)).toHaveCount(0);
+  await expect(page.getByText("Pièce supprimée.")).toBeVisible();
+});
+
+test("photo d'identité : recadrage avant l'envoi (JPEG)", async ({ page }) => {
+  // Aucun formulaire à photo n'est publié sur la base de test : le champ fichier est renommé côté réponse
+  // et l'envoi est simulé ; on vérifie que c'est bien l'image recadrée qui part.
+  let uploadedBody = "";
+  await page.route(/\/api\/v1\/applications\/[0-9A-Za-z]+$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const json = await response.json();
+    let renamed = false;
+    for (const step of json.data.form_schema.steps) {
+      for (const field of step.fields ?? []) {
+        if (!renamed && field.type === "file") {
+          field.field_key = "identity_photo_crop";
+          renamed = true;
+        }
+      }
+    }
+    await route.fulfill({ response, json });
+  });
+  await page.route(/\/api\/v1\/applications\/[0-9A-Za-z]+\/documents$/, async (route) => {
+    uploadedBody = route.request().postDataBuffer()?.toString("latin1") ?? "";
+    await route.fulfill({ status: 201, json: { data: { key: "doc-e2e", field_key: "identity_photo_crop" } } });
+  });
+
+  await startPilotApplication(page);
+  await page.getByLabel("Prénoms").fill("Awa");
+  await page.getByLabel(/^Nom/).fill("Photo");
+  await next(page).click();
+  await expect(page.getByText(/Étape 2 sur 4/)).toBeVisible();
+
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAAOklEQVR4nO3NMQEAMAgAoLlcBjOisezg4wMFiK58F/7JKhaLxWKxWCwWi8VisVgsFovFYrFYLBaLlwba4AH0hJv8tAAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "portrait.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("dialog", { name: "Recadrer la photo" })).toBeVisible();
+  await shot(page, "15-recadrage");
+  await page.getByRole("button", { name: "Valider le cadrage" }).click();
+  await expect(saved(page)).toHaveCount(1);
+  expect(uploadedBody).toContain("image/jpeg");
+  expect(uploadedBody).toContain("portrait.jpg");
 });

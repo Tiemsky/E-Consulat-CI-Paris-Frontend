@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { EmptyBlock, ErrorBanner, LoadingBlock, PageHeader, Pagination, Panel, StatusBadge, inputClass } from "@/components/shared/ui-kit";
@@ -9,21 +10,34 @@ import { useApiResource } from "@/hooks/use-api-resource";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useServiceLabels } from "@/hooks/use-service-labels";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { StaffApplication } from "@/lib/types";
+import type { StaffApplication, StaffStats } from "@/lib/types";
 
-const statuses = ["submitted", "in_review", "approved", "accepted", "validated", "returned", "rejected"] as const;
+type QueueKey = "todo" | "waiting" | "done";
+
+/** Files de travail : ce qui attend une action du rôle, ce qui attend quelqu'un d'autre, ce qui est terminé. */
+const queuesByRole: Record<string, Record<QueueKey, string[]>> = {
+  agent: { todo: ["submitted", "in_review"], waiting: ["returned", "approved", "accepted"], done: ["validated", "rejected"] },
+  supervisor: { todo: ["approved", "accepted"], waiting: ["submitted", "in_review", "returned"], done: ["validated", "rejected"] },
+};
+const queueOrder: QueueKey[] = ["todo", "waiting", "done"];
+const allStatuses = ["submitted", "in_review", "approved", "accepted", "validated", "returned", "rejected"];
 
 export function ApplicationQueue() {
   const { t, formatDate } = useI18n();
   const serviceLabel = useServiceLabels();
+  const { user } = useAuth();
+  const queues = queuesByRole[user?.role ?? ""] ?? null;
+  const stats = useApiResource<StaffStats>("/staff/stats/dashboard");
+  const [queue, setQueue] = useState<QueueKey | "">(queues ? "todo" : "");
   const [status, setStatus] = useState<string>("");
+  const queueStatuses = queues && queue ? queues[queue] : allStatuses;
   const [speed, setSpeed] = useState<string>("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim(), 350);
 
   const query = new URLSearchParams({ page: String(page) });
-  if (status) query.set("status", status);
+  query.set("status", status || queueStatuses.join(","));
   if (speed) query.set("speed_type", speed);
   if (debouncedSearch) query.set("search", debouncedSearch);
 
@@ -40,6 +54,28 @@ export function ApplicationQueue() {
       <PageHeader eyebrow={t("staff.title")} title={t("staff.queue.title")} />
       <ErrorBanner message={error} onRetry={() => void reload()} />
 
+      {queues ? (
+        <div role="tablist" aria-label={t("staff.queues.label")} className="mb-4 flex flex-wrap gap-2">
+          {queueOrder.map((key) => {
+            const count = queues[key].reduce((sum, item) => sum + (stats.data?.by_status?.[item] ?? 0), 0);
+            const active = queue === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => { setQueue(key); setStatus(""); setPage(1); }}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${active ? "border-transparent bg-[#087a43] text-white" : "border-[#d8e0d6] bg-white text-[#3f5546] hover:bg-[#f3f7f1]"}`}
+              >
+                {t(`staff.queues.${key}` as MessageKey)}
+                <span className={`min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums ${active ? "bg-white/25 text-white" : "bg-[#eef2ec] text-[#3f5546]"}`}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <Panel>
         <div className="grid gap-3 border-b border-[#edf0e9] px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
           <div className="relative">
@@ -55,7 +91,7 @@ export function ApplicationQueue() {
           </div>
           <select aria-label={t("admin.users.status")} value={status} onChange={(event) => changeFilter(() => setStatus(event.target.value))} className={`${inputClass} sm:w-48`}>
             <option value="">{t("common.all")}</option>
-            {statuses.map((item) => <option key={item} value={item}>{t(`status.${item}` as MessageKey)}</option>)}
+            {queueStatuses.map((item) => <option key={item} value={item}>{t(`status.${item}` as MessageKey)}</option>)}
           </select>
           <select aria-label={t("staff.queue.speed")} value={speed} onChange={(event) => changeFilter(() => setSpeed(event.target.value))} className={`${inputClass} sm:w-40`}>
             <option value="">{t("common.all")}</option>
@@ -65,7 +101,7 @@ export function ApplicationQueue() {
         </div>
 
         {loading && applications.length === 0 ? <LoadingBlock /> : null}
-        {!loading && !error && applications.length === 0 ? <EmptyBlock message={t("staff.queue.empty")} /> : null}
+        {!loading && !error && applications.length === 0 ? <EmptyBlock message={t(queue === "todo" && !status && !debouncedSearch && !speed ? "staff.queues.todo.empty" : "staff.queue.empty")} /> : null}
 
         <ul className="divide-y divide-[#edf0e9]">
           {applications.map((application) => (

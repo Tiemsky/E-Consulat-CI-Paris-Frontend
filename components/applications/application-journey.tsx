@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock,
+  Eye,
   CreditCard,
   ExternalLink,
   FileText,
@@ -27,6 +28,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { PHOTO_KEY_RE, PhotoCropperModal } from "@/components/express/photo-cropper-modal";
+import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
+import { useDocumentPreview } from "@/hooks/use-document-preview";
+import { extensionFor } from "@/lib/document-preview";
 import { authRequest } from "@/lib/auth-api";
 import { ApplicationTracking } from "./application-tracking";
 import { ApplicationPayment } from "./application-payment";
@@ -67,7 +72,7 @@ type Application = {
   payload: Payload;
   form_schema: { steps: Step[] };
   service_configuration_key: string;
-  documents: Array<{ key: string; field_key: string }>;
+  documents: Array<{ key: string; field_key: string; mime_type?: string; size?: number }>;
   external_payment?: { url: string; provider: string };
   speed_type: string;
   delivery_type: string;
@@ -143,10 +148,12 @@ export function ApplicationJourney({
 }: {
   applicationKey: string;
 }) {
-  const { user, isCheckingSession, authenticatedRequest } = useAuth();
+  const { user, isCheckingSession, authenticatedRequest, authenticatedDownload } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const preview = useDocumentPreview((documentKey) => authenticatedDownload(`/applications/${applicationKey}/documents/${documentKey}`));
+  const [cropTarget, setCropTarget] = useState<{ field: string; file: File } | null>(null);
   const statusLabel = (status: string) => {
     const translated = t(`ex.status.${status}` as never);
     return translated === `ex.status.${status}` ? status : translated;
@@ -162,6 +169,7 @@ export function ApplicationJourney({
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [options, setOptions] = useState<Payload>({});
   const [reloadToken, setReloadToken] = useState(0);
+  const [returnReason, setReturnReason] = useState("");
   useEffect(() => {
     if (!isCheckingSession && !user) router.replace("/login");
   }, [user, isCheckingSession, router]);
@@ -197,6 +205,22 @@ export function ApplicationJourney({
       active = false;
     };
   }, [applicationKey, user, authenticatedRequest, reloadToken]);
+  const appStatus = app?.status;
+  useEffect(() => {
+    if (appStatus !== "returned") return;
+    let active = true;
+    void authenticatedRequest<Array<{ to_status: string; reason: string | null }>>(`/applications/${applicationKey}/timeline`, { method: "GET" })
+      .then((r) => {
+        const last = (r.data ?? []).find((entry) => entry.to_status === "returned" && entry.reason);
+        if (active) setReturnReason(last?.reason ?? "");
+      })
+      .catch(() => {
+        if (active) setReturnReason("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [appStatus, applicationKey, authenticatedRequest]);
   const editable = app?.status === "draft" || app?.status === "returned";
   const schemaSteps = (app?.form_schema.steps ?? []).filter(
     (s) => s.enabled !== false,
@@ -382,6 +406,20 @@ export function ApplicationJourney({
       setPending(false);
     }
   }
+  async function deleteDocument(documentKey: string) {
+    setPending(true);
+    setError("");
+    try {
+      await authenticatedRequest(`/applications/${applicationKey}/documents/${documentKey}`, { method: "DELETE" });
+      if (preview.activeKey === documentKey) preview.close();
+      setApp((a) => (a ? { ...a, documents: a.documents.filter((d) => d.key !== documentKey) } : a));
+      setNotice(t("ex.form.documentDeleted"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("ex.form.documentDeleteFailed"));
+    } finally {
+      setPending(false);
+    }
+  }
   function renderField(
     field: Field,
     values: Payload,
@@ -519,16 +557,40 @@ export function ApplicationJourney({
               className="w-full cursor-pointer text-sm text-gray-500 transition-all file:mr-4 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) void upload(key, f);
+                if (!f) return;
+                if (PHOTO_KEY_RE.test(key) && f.type.startsWith("image/")) setCropTarget({ field: key, file: f });
+                else void upload(key, f);
+                e.target.value = "";
               }}
             />
-            {app?.documents?.some((d) => d.field_key === key) ? (
+            {app?.documents?.filter((d) => d.field_key === key).map((d) => (
+              <div key={d.key}>
               <div data-testid="document-saved" className="mt-2 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-                <CheckCircle2 className="size-5 text-green-600" aria-hidden="true" />
-                <span className="text-sm font-medium text-green-700">{t("ex.form.documentSaved")}</span>
+                <CheckCircle2 className="size-5 shrink-0 text-green-600" aria-hidden="true" />
+                <span className="flex-1 truncate text-sm font-medium text-green-700">{t("ex.form.documentSaved")}</span>
+                <button
+                  type="button"
+                  aria-expanded={preview.activeKey === d.key}
+                  onClick={() => (preview.activeKey === d.key ? preview.close() : void preview.show({ key: d.key, mime_type: d.mime_type ?? "" }))}
+                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                  {t("ex.form.view")}
+                </button>
+                {editable ? (
+                  <button type="button" disabled={pending} onClick={() => void deleteDocument(d.key)} className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline disabled:opacity-50">
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    {t("ex.form.remove")}
+                  </button>
+                ) : null}
               </div>
-            ) : null}
-            <p className="mt-1 text-xs text-gray-400">PDF, PNG, JPEG</p>
+              {preview.activeKey === d.key ? <DocumentPreviewPanel title={label} fileName={`${label}.${extensionFor(d.mime_type ?? "")}`} preview={preview} /> : null}
+              </div>
+            ))}
+            <p className="mt-1 text-xs text-gray-400">
+              PDF, PNG, JPEG
+              {PHOTO_KEY_RE.test(key) ? <span className="text-theme-icon"> · {t("ex.photo.required")}</span> : null}
+            </p>
           </>
         ) : (field.type === "select") && field.options?.length ? (
           <select
@@ -622,6 +684,17 @@ export function ApplicationJourney({
                 {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · {statusLabel(app.status)}
               </p>
             </div>
+            {app.status === "returned" ? (
+              <section role="status" className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900">
+                <h2 className="font-semibold">{t("ex.returned.title")}</h2>
+                <p className="mt-1 text-sm">{t("ex.returned.body")}</p>
+                {returnReason ? (
+                  <p className="mt-3 whitespace-pre-line rounded-md bg-white/70 px-3 py-2 text-sm">
+                    <strong className="font-semibold">{t("ex.returned.reason")}</strong> {returnReason}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
             {app.status === "awaiting_payment" ? (
               <div className="mb-6 space-y-3">
                 <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-800">
@@ -877,6 +950,17 @@ export function ApplicationJourney({
           </div>
         )}
 
+        {cropTarget ? (
+          <PhotoCropperModal
+            file={cropTarget.file}
+            onClose={() => setCropTarget(null)}
+            onCropped={(cropped) => {
+              const field = cropTarget.field;
+              setCropTarget(null);
+              void upload(field, cropped);
+            }}
+          />
+        ) : null}
         {paymentOpen && app && editable ? (
           <div role="dialog" aria-modal="true" aria-label={t("ex.payment.title")} className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/50 p-4">
             <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
