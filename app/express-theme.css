@@ -74,7 +74,7 @@
 .workspace-next-detail { margin-top:2px !important; font-size:.875rem; color:var(--muted-foreground) !important; }
 .workspace-welcome p { color:var(--muted-foreground); margin-top:8px; max-width:560px; }
 .procedure-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; max-width:1024px; margin-inline:auto; }
-.procedure-choice { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; padding:32px 24px 28px; border:1px solid var(--border); border-top:8px solid var(--primary); background:#fff; border-radius:12px; transition:border-color 160ms,background 160ms,transform 200ms,box-shadow 200ms; }
+.procedure-choice { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; padding:32px 24px 28px; border:1px solid var(--border); background:#fff; border-radius:12px; transition:border-color 160ms,background 160ms,transform 200ms,box-shadow 200ms; }
 .procedure-choice:is(a,button):hover { border-color:var(--primary); background:#f8faf7; transform:translateY(-4px); box-shadow:0 12px 24px -12px rgba(18,61,45,.35); }
 .procedure-choice:is(a,button):hover .procedure-choice-icon, .procedure-choice:is(a,button):focus-visible .procedure-choice-icon { transform:scale(1.1); }
 .procedure-choice:is(a,button):focus-visible { border-color:var(--primary); background:#f8faf7; }
