@@ -40,8 +40,12 @@ function ValueView({ field, value }: { field: SchemaField; value: unknown }) {
   return <>{optionLabel(field, value)}</>;
 }
 
+function visibleFields(fields: SchemaField[], payload: Record<string, unknown>): SchemaField[] {
+  return fields.filter((field) => !hiddenTypes.has(field.type) && payload[field.field_key] !== undefined && payload[field.field_key] !== null && payload[field.field_key] !== "");
+}
+
 function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record<string, unknown> }) {
-  const visible = fields.filter((field) => !hiddenTypes.has(field.type) && payload[field.field_key] !== undefined && payload[field.field_key] !== null && payload[field.field_key] !== "");
+  const visible = visibleFields(fields, payload);
 
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -59,7 +63,7 @@ function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record
 export function PayloadView({ steps, payload }: { steps: SchemaStep[]; payload: Record<string, unknown> }) {
   return (
     <div className="space-y-6">
-      {steps.map((step) => (
+      {steps.filter((step) => visibleFields(step.fields, payload).length > 0).map((step) => (
         <section key={step.slug}>
           {step.title_fr ? <h3 className="mb-3 text-sm font-semibold text-gray-900">{step.title_fr}</h3> : null}
           <FieldList fields={step.fields} payload={payload} />
