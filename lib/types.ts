@@ -10,6 +10,10 @@ export type StaffApplication = {
   speed_type: "normal" | "premium";
   delivery_type: string;
   applicant_capacity: string;
+  uidn?: string | null;
+  applicant?: { first_name: string; last_name: string; full_name: string | null; email: string | null };
+  submitted_by?: { is_self: boolean; name: string | null; email: string | null };
+  has_issued_document?: boolean;
   fee?: { currency?: string; amount_minor?: number } | null;
   appointment?: { appointment_at: string; checked_in_at?: string | null; slot_key?: string | null } | null;
   payload?: Record<string, unknown>;

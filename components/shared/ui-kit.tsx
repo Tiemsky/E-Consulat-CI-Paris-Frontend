@@ -65,14 +65,15 @@ const statTones = {
   orange: "bg-amber-50 text-amber-700",
 } as const;
 
-export function StatCard({ label, value, icon, tone = "green", loading = false }: { label: string; value: number | string; icon: React.ReactNode; tone?: keyof typeof statTones; loading?: boolean }) {
+export function StatCard({ label, value, icon, tone = "green", loading = false, hint }: { label: string; value: number | string; icon: React.ReactNode; tone?: keyof typeof statTones; loading?: boolean; hint?: string }) {
   return (
     <Card className="rounded-lg border border-border bg-white shadow-none">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl leading-none font-bold text-gray-900">{loading ? "—" : value}</p>
+            <p className="text-sm font-semibold text-gray-600">{label}</p>
+            <p className="mt-2 text-3xl leading-none font-bold tabular-nums text-gray-900">{loading ? "—" : value}</p>
+            {hint ? <p className="mt-2 text-sm text-muted-foreground">{hint}</p> : null}
           </div>
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${statTones[tone]}`}>{icon}</span>
         </div>
@@ -121,17 +122,68 @@ export function SuccessBanner({ message }: { message: string }) {
   return <p role="status" className="mb-5 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>;
 }
 
-export function Pagination({ page, lastPage, onChange }: { page: number; lastPage: number; onChange: (page: number) => void }) {
+const pageSizes = [10, 20, 50];
+
+function pageWindow(page: number, lastPage: number): Array<number | "gap"> {
+  const wanted = new Set([1, lastPage, page - 1, page, page + 1].filter((value) => value >= 1 && value <= lastPage));
+  const sorted = [...wanted].sort((first, second) => first - second);
+  const items: Array<number | "gap"> = [];
+  sorted.forEach((value, index) => {
+    if (index > 0 && value - sorted[index - 1] > 1) items.push("gap");
+    items.push(value);
+  });
+  return items;
+}
+
+export function Pagination({ page, lastPage, onChange, total, pageSize, onPageSizeChange }: {
+  page: number;
+  lastPage: number;
+  onChange: (page: number) => void;
+  total?: number;
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
+}) {
   const { t } = useI18n();
-  if (lastPage <= 1) return null;
+  const showSizes = Boolean(onPageSizeChange && pageSize && total !== undefined && total > pageSizes[0]);
+  if (lastPage <= 1 && !showSizes) return null;
+  const from = total && pageSize ? (page - 1) * pageSize + 1 : null;
+  const to = total && pageSize ? Math.min(total, page * pageSize) : null;
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-3.5 sm:px-5">
-      <p className="text-xs text-muted-foreground">{t("common.page", { page, last: lastPage })}</p>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t("common.previous")}</Button>
-        <Button type="button" variant="outline" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>{t("common.next")}</Button>
+    <nav aria-label={t("common.page", { page, last: lastPage })} className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3.5 sm:px-5">
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {from !== null && to !== null && total !== undefined ? t("common.range", { from, to, total }) : t("common.page", { page, last: lastPage })}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {showSizes ? (
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            {t("common.per-page")}
+            <select value={pageSize} onChange={(event) => onPageSizeChange?.(Number(event.target.value))} className="h-10 rounded-md border border-input bg-white px-2 text-sm">
+              {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+        ) : null}
+        {lastPage > 1 ? (
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t("common.previous")}</Button>
+            {pageWindow(page, lastPage).map((item, index) => item === "gap" ? (
+              <span key={`gap-${index}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                aria-label={t("common.go-to-page", { page: item })}
+                aria-current={item === page ? "page" : undefined}
+                onClick={() => onChange(item)}
+                className={`min-h-10 min-w-10 rounded-md border px-2 text-sm font-semibold tabular-nums transition ${item === page ? "border-transparent bg-(--theme-primary) text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}
+              >
+                {item}
+              </button>
+            ))}
+            <Button type="button" variant="outline" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>{t("common.next")}</Button>
+          </div>
+        ) : null}
       </div>
-    </div>
+    </nav>
   );
 }
 

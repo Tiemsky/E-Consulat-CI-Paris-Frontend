@@ -41,11 +41,12 @@ export function AuditLog() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-gray-200 text-xs uppercase tracking-[.12em] text-muted-foreground">
-                <tr><th className="px-5 py-3">{t("admin.audit.date")}</th><th className="px-3 py-3">{t("admin.audit.action")}</th><th className="px-3 py-3">{t("admin.audit.actor")}</th><th className="px-5 py-3">{t("admin.audit.target")}</th></tr>
+                <tr><th scope="col" className="px-5 py-3">{t("ex.table.number")}</th><th className="px-3 py-3">{t("admin.audit.date")}</th><th className="px-3 py-3">{t("admin.audit.action")}</th><th className="px-3 py-3">{t("admin.audit.actor")}</th><th className="px-5 py-3">{t("admin.audit.target")}</th></tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {entries.map((entry) => (
+                {entries.map((entry, index) => (
                   <tr key={entry.key} className="align-top">
+                    <td className="px-5 py-3 tabular-nums text-xs text-muted-foreground">{((meta?.current_page ?? page) - 1) * (meta?.per_page ?? entries.length) + index + 1}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-xs text-gray-600">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="px-3 py-3 font-mono text-xs font-semibold text-gray-900">{entry.action}</td>
                     <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "—"}<span className="block text-xs text-muted-foreground">{entry.actor?.email}</span></td>
@@ -56,7 +57,7 @@ export function AuditLog() {
             </table>
           </div>
         ) : null}
-        <Pagination page={meta?.current_page ?? page} lastPage={meta?.last_page ?? 1} onChange={setPage} />
+        <Pagination page={meta?.current_page ?? page} lastPage={meta?.last_page ?? 1} onChange={setPage} total={meta?.total} pageSize={meta?.per_page} />
       </Panel>
     </>
   );

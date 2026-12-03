@@ -86,10 +86,11 @@ export function UserManagement() {
           {loading && !data ? <LoadingBlock /> : null}
           {!loading && !error && users.length === 0 ? <EmptyBlock message={t("common.empty")} /> : null}
           <ul className="divide-y divide-gray-200">
-            {users.map((account) => {
+            {users.map((account, index) => {
               const isSelf = account.email === currentUser?.email;
               return (
                 <li key={account.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+                  <span className="w-10 shrink-0 text-sm tabular-nums text-muted-foreground" aria-label={t("ex.table.number")}>{((meta?.current_page ?? page) - 1) * (meta?.per_page ?? users.length) + index + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-gray-900">{account.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{account.email}</p>
@@ -118,7 +119,7 @@ export function UserManagement() {
               );
             })}
           </ul>
-          <Pagination page={meta?.current_page ?? page} lastPage={meta?.last_page ?? 1} onChange={setPage} />
+          <Pagination page={meta?.current_page ?? page} lastPage={meta?.last_page ?? 1} onChange={setPage} total={meta?.total} pageSize={meta?.per_page} />
         </Panel>
 
         <Panel>

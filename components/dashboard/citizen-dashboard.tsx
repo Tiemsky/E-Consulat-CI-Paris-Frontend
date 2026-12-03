@@ -1,6 +1,6 @@
 "use client";
 
-import { StatusPill } from "@/components/shared/ui-kit";
+import { Pagination, StatusPill } from "@/components/shared/ui-kit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -108,6 +108,7 @@ export function CitizenDashboard() {
   const [appointmentError, setAppointmentError] = useState("");
 
 
+  const [perPage, setPerPage] = useState(15);
   const loadDashboard = useCallback(async (page = 1) => {
     setLoading(true);
     setError("");
@@ -123,6 +124,7 @@ export function CitizenDashboard() {
       setCurrentPage(applicationResponse.meta?.current_page ?? page);
       setLastPage(applicationResponse.meta?.last_page ?? 1);
       setTotalCount(applicationResponse.meta?.total ?? applicationData?.length ?? 0);
+      setPerPage(applicationResponse.meta?.per_page ?? Math.max(1, applicationData?.length ?? 1));
     } catch (caught) {
       if (caught instanceof AuthApiError && caught.status === 401) {
         router.replace("/login");
@@ -308,6 +310,7 @@ export function CitizenDashboard() {
             <table className="responsive-table w-full text-left text-sm"><caption className="sr-only">{t("ex.home.applications")}</caption>
               <thead className="bg-gray-50 text-sm text-muted-foreground">
                 <tr>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.number")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.reference")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.service")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.subservice")}</th>
@@ -317,11 +320,12 @@ export function CitizenDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredApplications.map((application) => {
+                {filteredApplications.map((application, index) => {
                   const names = serviceNames(application, catalog);
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
+                      <td data-label={t("ex.table.number")} className="px-4 py-3 tabular-nums text-muted-foreground">{(currentPage - 1) * perPage + index + 1}</td>
                       <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
                       <td data-label={t("ex.table.service")} className="px-4 py-3 text-foreground">{names.service}</td>
                       <td data-label={t("ex.table.subservice")} className="px-4 py-3 text-gray-600">{names.subService}</td>
@@ -347,15 +351,7 @@ export function CitizenDashboard() {
           </div>
         ) : null}
 
-        {lastPage > 1 ? (
-          <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted-foreground">Page {currentPage} / {lastPage} · {totalCount}</p>
-            <div className="flex gap-2">
-              <button type="button" disabled={loading || currentPage <= 1} onClick={() => void loadDashboard(currentPage - 1)} className="min-h-10 rounded-lg border-2 border-gray-300 px-4 text-sm font-medium disabled:opacity-50">{t("ex.form.previous")}</button>
-              <button type="button" disabled={loading || currentPage >= lastPage} onClick={() => void loadDashboard(currentPage + 1)} className="min-h-10 rounded-lg border-2 border-gray-300 px-4 text-sm font-medium disabled:opacity-50">{t("ex.form.next")}</button>
-            </div>
-          </div>
-        ) : null}
+        <Pagination page={currentPage} lastPage={lastPage} onChange={(next) => void loadDashboard(next)} total={totalCount} pageSize={perPage} />
       </section>
 
       {booked.length > 0 || bookable.length > 0 || slotsOpen ? (
