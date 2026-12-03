@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, CalendarClock, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { EmptyBlock, ErrorBanner, LoadingBlock, PageHeader, Pagination, Panel, StatusBadge, inputClass } from "@/components/shared/ui-kit";
 import { useApiResource } from "@/hooks/use-api-resource";
@@ -20,6 +20,13 @@ const queuesByRole: Record<string, Record<QueueKey, string[]>> = {
   supervisor: { todo: ["approved", "accepted"], waiting: ["submitted", "in_review", "returned"], done: ["validated", "rejected"] },
 };
 const queueOrder: QueueKey[] = ["todo", "waiting", "done"];
+/** Verbe d'action par statut, repris des décisions de la revue : proposé seulement quand le dossier attend ce rôle. */
+const actionByStatus: Record<string, MessageKey> = {
+  submitted: "staff.action.start-review",
+  in_review: "staff.queue.open",
+  approved: "staff.action.accept",
+  accepted: "staff.action.validate",
+};
 const allStatuses = ["submitted", "in_review", "approved", "accepted", "validated", "returned", "rejected"];
 
 export function ApplicationQueue() {
@@ -33,6 +40,7 @@ export function ApplicationQueue() {
   const queueStatuses = queues && queue ? queues[queue] : allStatuses;
   const [speed, setSpeed] = useState<string>("");
   const [search, setSearch] = useState("");
+  const [openedAt] = useState(() => Date.now());
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim(), 350);
 
@@ -104,23 +112,30 @@ export function ApplicationQueue() {
         {!loading && !error && applications.length === 0 ? <EmptyBlock message={t(queue === "todo" && !status && !debouncedSearch && !speed ? "staff.queues.todo.empty" : "staff.queue.empty")} /> : null}
 
         <ul className="divide-y divide-gray-200">
-          {applications.map((application) => (
-            <li key={application.key} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:px-5">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</h2>
-                  <StatusBadge status={application.status} />
-                  {application.speed_type === "premium" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold uppercase text-amber-800">{t("staff.queue.speed.premium")}</span> : null}
+          {applications.map((application) => {
+            const waitingForRole = Boolean(queues && user?.role && queues.todo.includes(application.status));
+            const actionKey: MessageKey = waitingForRole && actionByStatus[application.status] ? actionByStatus[application.status] : "staff.queue.view";
+            const days = application.submitted_at ? Math.max(0, Math.floor((openedAt - new Date(application.submitted_at).getTime()) / 86_400_000)) : null;
+            return (
+              <li key={application.key} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:px-5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate font-sans text-base font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</h2>
+                    <StatusBadge status={application.status} />
+                    {application.speed_type === "premium" ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-sm font-semibold text-amber-900">{t("staff.queue.speed.premium")}</span> : null}
+                  </div>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                    <span className="font-mono">{application.key.slice(0, 8).toUpperCase()}</span>
+                    {days === null ? null : <span>{days === 0 ? t("staff.queue.age.today") : t("staff.queue.age.days", { count: days })}</span>}
+                    {application.appointment?.appointment_at ? <span className="inline-flex items-center gap-1.5"><CalendarClock className="size-4" aria-hidden />{t("staff.queue.appointment", { date: formatDate(application.appointment.appointment_at) })}</span> : null}
+                  </p>
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {t("common.reference")} {application.key.slice(0, 8).toUpperCase()} · {t("staff.queue.submitted", { date: formatDate(application.submitted_at) })}
-                </p>
-              </div>
-              <Link href={`/staff/applications/${application.key}`} className="inline-flex h-9 items-center gap-1.5 self-start rounded-xl bg-(--theme-primary) px-3.5 text-xs font-semibold text-white transition hover:bg-green-900 sm:self-center">
-                {t("staff.queue.open")}<ArrowRight className="size-3.5" />
-              </Link>
-            </li>
-          ))}
+                <Link href={`/staff/applications/${application.key}`} className={`inline-flex h-10 items-center gap-1.5 self-start rounded-lg px-4 text-sm font-semibold transition sm:self-center ${waitingForRole ? "bg-(--theme-primary) text-white hover:bg-green-900" : "border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>
+                  {t(actionKey)}<ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
         <Pagination page={meta?.current_page ?? page} lastPage={meta?.last_page ?? 1} onChange={setPage} />
       </Panel>
