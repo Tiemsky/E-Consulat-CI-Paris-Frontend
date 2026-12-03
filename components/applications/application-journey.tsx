@@ -335,12 +335,10 @@ export function ApplicationJourney({
           { body: {} },
         );
         if (r.data) setApp(r.data);
-        setNotice(
-          "Votre dossier a été déposé. Retrouvez son suivi dans Mes démarches.",
-        );
-      } else setNotice("Votre brouillon a été enregistré.");
+        setNotice(t("ex.notice.submitted"));
+      } else setNotice(t("ex.notice.draftSaved"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Cette action a échoué.");
+      setError(e instanceof Error ? e.message : t("ex.error.actionFailed"));
     } finally {
       setPending(false);
     }
@@ -348,7 +346,7 @@ export function ApplicationJourney({
   function handleCancelled() {
     setAmountMinor(null);
     setQuote("");
-    setNotice("Paiement annulé. Vous pouvez modifier votre dossier puis régler à nouveau.");
+    setNotice(t("ex.notice.paymentCancelled"));
     setReloadToken((n) => n + 1);
   }
   async function calculatePrice() {
@@ -370,7 +368,7 @@ export function ApplicationJourney({
         );
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Tarif indisponible");
+      setError(e instanceof Error ? e.message : t("ex.error.quoteUnavailable"));
     } finally {
       setPending(false);
     }
@@ -399,9 +397,9 @@ export function ApplicationJourney({
               }
             : a,
         );
-      setNotice("Pièce enregistrée.");
+      setNotice(t("ex.notice.documentSaved"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Envoi impossible.");
+      setError(e instanceof Error ? e.message : t("ex.error.uploadFailed"));
     } finally {
       setPending(false);
     }
@@ -982,7 +980,7 @@ export function ApplicationJourney({
                 }}
                 onPaid={() => {
                   setPaymentOpen(false);
-                  setNotice("Paiement confirmé. Votre dossier est en suivi.");
+                  setNotice(t("ex.notice.paymentConfirmed"));
                   router.push("/dashboard/applications");
                 }}
               />
