@@ -3,7 +3,29 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton } from "@/components/auth/auth-form";
-import { Button } from "@/components/ui/button";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  LoaderCircle,
+  Plus,
+  Save,
+  Trash2,
+  Truck,
+  Upload,
+  User,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { authRequest } from "@/lib/auth-api";
 import { ApplicationTracking } from "./application-tracking";
 import { ApplicationPayment } from "./application-payment";
@@ -18,6 +40,7 @@ type Condition = {
 };
 type Field = {
   display_order?: number;
+  column_span?: number;
   validation?: { isRequired?: boolean };
   field_key: string;
   type: string;
@@ -31,6 +54,7 @@ type Field = {
 };
 type Step = {
   title_fr?: string;
+  icon?: string;
   slug: string;
   enabled?: boolean;
   contributes_to_payload?: boolean;
@@ -113,25 +137,19 @@ function visible(condition: Condition | undefined, payload: Payload): boolean {
       return true;
   }
 }
-const statusLabels: Record<string, string> = {
-  draft: "Brouillon",
-  awaiting_payment: "Paiement en attente",
-  submitted: "Déposé",
-  in_review: "En instruction",
-  returned: "Corrections demandées",
-  approved: "Approuvé",
-  rejected: "Refusé",
-  validated: "Validé",
-  accepted: "Accepté",
-};
-
 export function ApplicationJourney({
   applicationKey,
 }: {
   applicationKey: string;
 }) {
   const { user, isCheckingSession, authenticatedRequest } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const statusLabel = (status: string) => {
+    const translated = t(`ex.status.${status}` as never);
+    return translated === `ex.status.${status}` ? status : translated;
+  };
   const [app, setApp] = useState<Application | null>(null);
   const [config, setConfig] = useState<Configuration | null>(null);
   const [payload, setPayload] = useState<Payload>({});
@@ -193,13 +211,13 @@ export function ApplicationJourney({
   const paymentIndex = steps.findIndex((s) => s.slug === "payment");
   const missing: Step[] = [];
   if (config?.allows_third_party)
-    missing.push(fallback("beneficiary", "Bénéficiaire"));
+    missing.push(fallback("beneficiary", t("ex.step.beneficiary")));
   if (!declared.has("speed") && config?.premium_available)
-    missing.push(fallback("speed", "Délai de traitement"));
+    missing.push(fallback("speed", t("ex.step.speed")));
   if (!declared.has("delivery") && config?.delivery_available)
-    missing.push(fallback("delivery", "Remise du document"));
+    missing.push(fallback("delivery", t("ex.step.delivery")));
   steps.splice(paymentIndex < 0 ? steps.length : paymentIndex, 0, ...missing);
-  steps.push(fallback("final-review", "Vérification et dépôt"));
+  steps.push(fallback("final-review", t("ex.step.payment")));
   const total = steps.length;
   const current = steps[step];
   const onFinalReview = current?.slug === "final-review";
@@ -279,6 +297,10 @@ export function ApplicationJourney({
           throw new Error(
             "Complétez le champ : " + (missing.label_fr ?? missing.field_key),
           );
+      }
+      if (kind === "next" && !editable) {
+        setStep((s) => s + 1);
+        return;
       }
       await save();
       if (kind === "next") setStep((s) => s + 1);
@@ -363,50 +385,61 @@ export function ApplicationJourney({
     field: Field,
     values: Payload,
     setValues: (v: Payload) => void,
+    defaultSpan = 12,
   ) {
     if (!visible(field.conditional, payload)) return null;
     const key = field.field_key,
       label = field.label_fr ?? field.label ?? key;
     const value = values[key];
-    const inputClass = "h-12 w-full rounded-xl border bg-white px-4 text-sm";
     const required =
       field.validation?.isRequired ?? field.laravel_rules?.includes("required");
+    const cell = spanClass(field.column_span ?? defaultSpan);
+    const asterisk = required ? <span className="ml-1 text-red-500">*</span> : null;
+    const help = field.description_fr ? (
+      <p className="mt-1 text-xs text-gray-400">{field.description_fr}</p>
+    ) : null;
     if (field.type === "display")
       return (
-        <p key={key} className="rounded-xl bg-[#eef5ed] p-4 text-sm">
-          {label}
-        </p>
+        <div key={key} className={cell}>
+          <div className="bg-theme-soft rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700">
+            {label}
+          </div>
+        </div>
       );
     if (field.type === "embassy_payment_link")
       return app?.external_payment ? (
-        <a
-          key={key}
-          className="block font-semibold text-primary underline"
-          href={app.external_payment.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {label} ↗
-        </a>
+        <div key={key} className={cell}>
+          <a
+            className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
+            href={app.external_payment.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink className="size-4" aria-hidden="true" />
+            {label}
+          </a>
+        </div>
       ) : null;
     if (field.type === "repeater") {
       const rows = Array.isArray(value) ? (value as Payload[]) : [];
       return (
-        <fieldset key={key} className="space-y-4 rounded-xl border p-4">
-          <legend className="font-semibold">{label}</legend>
+        <fieldset key={key} className={`${cell} space-y-4 rounded-xl border-2 border-gray-200 p-4`}>
+          <legend className="px-2 text-sm font-semibold text-gray-700">{label}</legend>
           {rows.map((row, i) => (
-            <div key={i} className="space-y-3 rounded-xl bg-[#f7f9f4] p-4">
-              {field.sub_fields?.map((f) =>
-                renderField(f, row, (v) =>
-                  setValues({
-                    ...values,
-                    [key]: rows.map((r, j) => (j === i ? v : r)),
-                  }),
-                ),
-              )}
-              <Button
+            <div key={i} className="space-y-3 rounded-xl bg-gray-50 p-4">
+              <div className="grid grid-cols-12 gap-4">
+                {field.sub_fields?.map((f) =>
+                  renderField(f, row, (v) =>
+                    setValues({
+                      ...values,
+                      [key]: rows.map((r, j) => (j === i ? v : r)),
+                    }),
+                  ),
+                )}
+              </div>
+              <button
                 type="button"
-                variant="outline"
+                className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline"
                 onClick={() =>
                   setValues({
                     ...values,
@@ -414,66 +447,97 @@ export function ApplicationJourney({
                   })
                 }
               >
-                Retirer
-              </Button>
+                <Trash2 className="size-4" aria-hidden="true" />
+                {t("ex.form.remove")}
+              </button>
             </div>
           ))}
-          <Button
+          <button
             type="button"
-            variant="outline"
+            className="inline-flex items-center gap-1 rounded-lg border-2 border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             onClick={() => setValues({ ...values, [key]: [...rows, {}] })}
           >
-            Ajouter
-          </Button>
+            <Plus className="size-4" aria-hidden="true" />
+            {t("ex.form.addRow")}
+          </button>
         </fieldset>
       );
     }
+    if (field.type === "checkbox")
+      return (
+        <div key={key} className={cell}>
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              disabled={!editable}
+              checked={Boolean(value)}
+              onChange={(e) => setValues({ ...values, [key]: e.target.checked })}
+              className="radio-theme size-4 rounded"
+            />
+            <span className="font-medium text-gray-700">
+              {label}
+              {asterisk}
+            </span>
+          </label>
+          {help}
+        </div>
+      );
+    if (field.type === "radio" && field.options?.length)
+      return (
+        <div key={key} className={cell}>
+          <p className="field-label">
+            {label}
+            {asterisk}
+          </p>
+          <OptionCards
+            name={key}
+            disabled={!editable}
+            value={String(value ?? "")}
+            onChange={(v) => setValues({ ...values, [key]: v })}
+            options={field.options.map((o) => ({
+              value: o.value,
+              label: o.label_fr ?? o.label ?? o.value,
+            }))}
+          />
+          {help}
+        </div>
+      );
     return (
-      <label key={key} className="block space-y-2 text-sm font-semibold">
-        <span>
+      <div key={key} className={cell}>
+        <label htmlFor={`f-${key}`} className="field-label">
           {label}
-          {required ? " *" : ""}
-        </span>
-        {field.description_fr ? (
-          <span className="block text-xs font-normal text-[#7d897f]">
-            {field.description_fr}
-          </span>
-        ) : null}
+          {asterisk}
+        </label>
         {field.type === "file" ? (
           <>
             <input
+              id={`f-${key}`}
               disabled={pending || !editable}
               type="file"
               accept="application/pdf,image/png,image/jpeg"
-              className="block w-full rounded-xl border bg-white p-3 font-normal"
+              className="w-full cursor-pointer text-sm text-gray-500 transition-all file:mr-4 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) void upload(key, f);
               }}
             />
             {app?.documents?.some((d) => d.field_key === key) ? (
-              <span className="block text-xs text-green-700">
-                ✓ Pièce enregistrée
-              </span>
+              <div data-testid="document-saved" className="mt-2 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+                <CheckCircle2 className="size-5 text-green-600" aria-hidden="true" />
+                <span className="text-sm font-medium text-green-700">{t("ex.form.documentSaved")}</span>
+              </div>
             ) : null}
+            <p className="mt-1 text-xs text-gray-400">PDF, PNG, JPEG</p>
           </>
-        ) : field.type === "checkbox" ? (
-          <input
-            type="checkbox"
-            disabled={!editable}
-            checked={Boolean(value)}
-            onChange={(e) => setValues({ ...values, [key]: e.target.checked })}
-            className="size-5 accent-[#087a43]"
-          />
-        ) : (field.type === "select" || field.type === "radio") &&
-          field.options?.length ? (
+        ) : (field.type === "select") && field.options?.length ? (
           <select
+            id={`f-${key}`}
             disabled={!editable}
-            className={inputClass}
+            className="field-input cursor-pointer"
             value={String(value ?? "")}
             onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           >
-            <option value="">Sélectionner</option>
+            <option value="">{t("ex.form.selectOption")}</option>
             {field.options?.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label_fr ?? o.label ?? o.value}
@@ -482,15 +546,18 @@ export function ApplicationJourney({
           </select>
         ) : field.type === "textarea" ? (
           <textarea
+            id={`f-${key}`}
             disabled={!editable}
-            className="min-h-28 w-full rounded-xl border bg-white p-4"
+            rows={4}
+            className="field-input resize-y"
             value={String(value ?? "")}
             onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           />
         ) : (
           <input
+            id={`f-${key}`}
             disabled={!editable}
-            className={inputClass}
+            className="field-input"
             type={
               ["date", "email", "number"].includes(field.type)
                 ? field.type
@@ -510,51 +577,42 @@ export function ApplicationJourney({
             }
           />
         )}
-      </label>
+        {field.type === "file" ? null : help}
+      </div>
     );
   }
+  const stepTitle = (s: Step) => s.title_fr ?? s.slug;
+  const title =
+    config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? "Votre dossier consulaire";
+  const lastStep = step >= total - 1;
+  const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
+  const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
   return (
-    <JourneyShell title="Votre dossier consulaire">
-      {error ? (
-        <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-red-800">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p
-          role="status"
-          className="mb-5 rounded-xl bg-green-50 p-4 text-green-800"
-        >
-          {notice}
-        </p>
-      ) : null}
-      {!app ? (
-        <p role="status">Chargement du dossier…</p>
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-          <aside className="space-y-2">
-            <p className="mb-4 break-all text-xs text-[#82917f]">
-              Référence : {app.key}
-            </p>
-            {steps
-              .map((s) => s.title_fr ?? s.slug)
-              .map((label, i) => (
-                <button
-                  key={i}
-                  aria-current={step === i ? "step" : undefined}
-                  disabled={pending || (editable && i > step)}
-                  onClick={() => setStep(i)}
-                  className={`block w-full rounded-xl p-3 text-left text-sm ${step === i ? "bg-[#087a43] text-white" : "bg-white"}`}
-                >
-                  {i + 1}. {label}
-                </button>
-              ))}
-          </aside>
-          <section className="rounded-2xl border bg-white p-6 sm:p-8">
+    <JourneyShell title={title} subtitle={app ? `${t("ex.table.reference")} : ${app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · ${statusLabel(app.status)}` : undefined}>
+      <div className="mx-auto max-w-5xl">
+        {error ? (
+          <p role="alert" className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <CircleAlert className="size-5 shrink-0" aria-hidden="true" />
+            {error}
+          </p>
+        ) : null}
+        {notice ? (
+          <p role="status" className="mb-5 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+            <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+            {notice}
+          </p>
+        ) : null}
+        {!app ? (
+          <p role="status" className="flex items-center justify-center gap-2 py-16 text-gray-500">
+            <LoaderCircle className="size-5 animate-spin text-theme-icon" aria-hidden="true" />
+            {t("ex.common.loading")}
+          </p>
+        ) : (
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
             {app.status === "awaiting_payment" ? (
               <div className="mb-6 space-y-3">
-                <p className="rounded-xl bg-[#fff8eb] p-4 font-semibold text-[#975d20]">
-                  Paiement en attente — votre dossier sera déposé dès la confirmation du règlement.
+                <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-800">
+                  {t("ex.payment.pendingTitle")} — {t("ex.payment.pendingBody")}
                 </p>
                 <ApplicationPayment
                   resume
@@ -565,269 +623,365 @@ export function ApplicationJourney({
                 />
               </div>
             ) : null}
-            <p className="mb-6 text-xs uppercase tracking-wide text-[#82917f]">
-              {statusLabels[app.status] ?? app.status} · Étape {step + 1} sur {total}
-            </p>
-            <div className="space-y-5">
-              {![
-                "speed",
-                "delivery",
-                "beneficiary",
-                "payment",
-                "final-review",
-              ].includes(current?.slug) ? (
+
+            <ol className="relative mb-10 flex items-start justify-between" aria-label="Étapes">
+              <span className="absolute left-12 right-12 top-6 h-0.5 bg-gray-200" aria-hidden="true" />
+              {steps.map((s, i) => {
+                const Icon = stepIcon(s);
+                return (
+                  <li key={s.slug} aria-current={step === i ? "step" : undefined} className="relative z-10 flex flex-1 flex-col items-center gap-2">
+                    <span className={`grid size-12 place-items-center rounded-full border-4 border-white text-white shadow-md transition-all duration-300 ${i === step ? "step-active scale-110" : i < step ? "bg-green-500" : "bg-gray-300"}`}>
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="max-w-24 text-center text-xs font-medium text-gray-600">{stepTitle(s)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <h2 className="border-theme mb-5 flex items-center gap-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">
+              {(() => {
+                const Icon = stepIcon(current);
+                return <Icon className="text-theme-icon size-6" aria-hidden="true" />;
+              })()}
+              {stepTitle(current)}
+            </h2>
+
+            <div className="grid grid-cols-12 gap-4">
+              {!builtIn ? (
                 [...(current?.fields ?? [])]
-                  .sort(
-                    (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0),
-                  )
+                  .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
                   .map((f) =>
                     renderField(
                       f,
-                      current?.contributes_to_payload === false
-                        ? options
-                        : payload,
-                      current?.contributes_to_payload === false
-                        ? setOptions
-                        : setPayload,
+                      current?.contributes_to_payload === false ? options : payload,
+                      current?.contributes_to_payload === false ? setOptions : setPayload,
                     ),
                   )
-              ) : ["speed", "delivery", "beneficiary"].includes(
-                  current?.slug,
-                ) ? (
+              ) : ["speed", "delivery", "beneficiary"].includes(current?.slug) ? (
                 <>
-                  <h2 className="text-xl font-semibold">{current.title_fr}</h2>
-                  {current.slug === "beneficiary" &&
-                  config?.allows_third_party ? (
-                    <label className="block">
-                      Bénéficiaire
-                      <select
+                  {current.slug === "beneficiary" && config?.allows_third_party ? (
+                    <div className="col-span-12">
+                      <p className="field-label">{t("ex.capacity.label")}</p>
+                      <OptionCards
+                        name="applicant_capacity"
                         disabled={!editable}
-                        className="mt-2 h-12 w-full rounded-xl border px-3"
                         value={String(options.applicant_capacity ?? "self")}
-                        onChange={(e) =>
-                          setOptions({
-                            ...options,
-                            applicant_capacity: e.target.value,
-                          })
-                        }
-                      >
-                        <option value="self">Moi-même</option>
-                        <option value="third_party">Un tiers</option>
-                      </select>
-                    </label>
+                        onChange={(v) => setOptions({ ...options, applicant_capacity: v })}
+                        options={[
+                          { value: "self", label: t("ex.capacity.self") },
+                          { value: "third_party", label: t("ex.capacity.third") },
+                        ]}
+                      />
+                    </div>
                   ) : null}
-                  {current.slug === "beneficiary" &&
-                  options.applicant_capacity === "third_party" ? (
+                  {current.slug === "beneficiary" && options.applicant_capacity === "third_party" ? (
                     <>
-                      {[
-                        "beneficiary_first_names",
-                        "beneficiary_family_name",
-                        "beneficiary_date_of_birth",
-                        "relationship",
-                      ].map((k, i) =>
+                      {["beneficiary_first_names", "beneficiary_family_name", "beneficiary_date_of_birth", "relationship"].map((k, i) =>
                         renderField(
                           {
                             field_key: k,
                             type: i === 2 ? "date" : "text",
-                            label_fr: [
-                              "Prénoms du bénéficiaire",
-                              "Nom du bénéficiaire",
-                              "Date de naissance",
-                              "Lien de représentation",
-                            ][i],
+                            label_fr: ["Prénoms du bénéficiaire", "Nom du bénéficiaire", "Date de naissance", "Lien de représentation"][i],
                           },
                           (options.third_party_details as Payload) ?? {},
-                          (v) =>
-                            setOptions({ ...options, third_party_details: v }),
+                          (v) => setOptions({ ...options, third_party_details: v }),
+                          6,
                         ),
                       )}
                       {renderField(
-                        {
-                          field_key: "representation_proof",
-                          type: "file",
-                          label_fr: "Justificatif de représentation",
-                        },
+                        { field_key: "representation_proof", type: "file", label_fr: "Justificatif de représentation" },
                         payload,
                         setPayload,
                       )}
                     </>
                   ) : null}
                   {current.slug === "speed" ? (
-                    <label className="block">
-                      Délai
-                      <select
+                    <div className="col-span-12">
+                      <p className="field-label">{t("ex.speed.label")}</p>
+                      <OptionCards
+                        name="speed_type"
                         disabled={!editable}
-                        className="mt-2 h-12 w-full rounded-xl border px-3"
-                        value={String(options.speed_type)}
-                        onChange={(e) =>
-                          setOptions({ ...options, speed_type: e.target.value })
-                        }
-                      >
-                        <option value="normal">Normal</option>
-                        {config?.premium_available ? (
-                          <option value="premium">Express</option>
-                        ) : null}
-                      </select>
-                    </label>
+                        value={String(options.speed_type ?? "normal")}
+                        onChange={(v) => setOptions({ ...options, speed_type: v })}
+                        options={[
+                          { value: "normal", label: t("ex.speed.normal"), badge: t("ex.speed.normalBadge"), help: t("ex.speed.normalHelp"), icon: Clock },
+                          ...(config?.premium_available
+                            ? [{ value: "premium", label: t("ex.speed.premium"), badge: t("ex.speed.premiumBadge"), help: t("ex.speed.premiumHelp"), icon: Zap }]
+                            : []),
+                        ]}
+                      />
+                    </div>
                   ) : null}
                   {current.slug === "delivery" ? (
-                    <label className="block">
-                      Remise du document
-                      <select
+                    <div className="col-span-12">
+                      <p className="field-label">{t("ex.delivery.label")}</p>
+                      <OptionCards
+                        name="delivery_type"
                         disabled={!editable}
-                        className="mt-2 h-12 w-full rounded-xl border px-3"
-                        value={String(options.delivery_type)}
-                        onChange={(e) =>
-                          setOptions({
-                            ...options,
-                            delivery_type: e.target.value,
-                          })
-                        }
-                      >
-                        {config?.pickup_available ? (
-                          <option value="pickup">Retrait au consulat</option>
-                        ) : null}
-                        {config?.delivery_available ? (
-                          <option value="delivery">Livraison postale</option>
-                        ) : null}
-                      </select>
-                    </label>
+                        value={String(options.delivery_type ?? "")}
+                        onChange={(v) => setOptions({ ...options, delivery_type: v })}
+                        options={[
+                          ...(config?.pickup_available
+                            ? [{ value: "pickup", label: t("ex.delivery.pickup"), help: t("ex.delivery.pickupHelp"), icon: Building2 }]
+                            : []),
+                          ...(config?.delivery_available
+                            ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
+                            : []),
+                        ]}
+                      />
+                    </div>
                   ) : null}
-                  {current.slug === "delivery" &&
-                  options.delivery_type === "delivery"
-                    ? [
-                        "recipient_name",
-                        "street_address",
-                        "city",
-                        "postal_code",
-                        "country",
-                      ].map((k, i) =>
+                  {current.slug === "delivery" && options.delivery_type === "delivery"
+                    ? ["recipient_name", "street_address", "city", "postal_code", "country"].map((k, i) =>
                         renderField(
                           {
                             field_key: k,
                             type: "text",
-                            label_fr: [
-                              "Destinataire",
-                              "Adresse",
-                              "Ville",
-                              "Code postal",
-                              "Pays",
-                            ][i],
+                            label_fr: [t("ex.delivery.recipient"), t("ex.delivery.street"), t("ex.delivery.city"), t("ex.delivery.postalCode"), t("ex.delivery.country")][i],
                           },
                           (options.delivery_address as Payload) ?? {},
-                          (v) =>
-                            setOptions({ ...options, delivery_address: v }),
+                          (v) => setOptions({ ...options, delivery_address: v }),
+                          i === 0 || i === 1 ? 12 : 6,
                         ),
                       )
                     : null}
                 </>
               ) : (
-                <>
-                  <h2 className="text-xl font-semibold">{current.title_fr}</h2>
+                <div className="col-span-12 space-y-4">
                   {app.status === "draft" && !app.external_payment ? (
-                    <>
-                      <AsyncButton
-                        type="button"
-                        variant="secondary"
-                        pending={pending}
-                        onClick={() => void calculatePrice()}
-                      >
+                    <div className="space-y-3">
+                      <AsyncButton type="button" variant="secondary" pending={pending} onClick={() => void calculatePrice()}>
                         Calculer les frais
                       </AsyncButton>
                       {quote ? (
-                        <p className="rounded-xl bg-[#eef5ed] p-4 font-semibold">
-                          Total de votre demande : {quote}
-                        </p>
+                        <div className="bg-theme-soft border-theme-strong flex items-center justify-between rounded-xl border px-4 py-3">
+                          <span className="flex items-center gap-2.5 text-base font-bold text-gray-800">
+                            <CreditCard className="text-theme-icon size-5" aria-hidden="true" />
+                            Total de votre demande
+                          </span>
+                          <span className="text-theme-strong text-xl font-bold">{quote}</span>
+                        </div>
                       ) : null}
-                    </>
+                    </div>
                   ) : null}
-                  <p className="text-sm text-[#718074]">
-                    Relisez les informations et vérifiez les justificatifs dans
-                    chaque étape. Le consulat contrôlera votre dossier après son
-                    dépôt.
+                  <p className="text-sm text-gray-500">
+                    Relisez les informations et vérifiez les justificatifs dans chaque étape. Le consulat contrôlera votre dossier après son dépôt.
                   </p>
                   {app.external_payment ? (
                     <a
                       href={app.external_payment.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block rounded-xl border bg-[#fff8eb] p-4 font-semibold text-[#975d20]"
+                      className="flex items-center gap-3 rounded-xl border border-theme-border bg-theme-soft p-4"
                     >
-                      Payer auprès de {app.external_payment.provider} ↗ —
-                      ajoutez ensuite votre reçu dans les justificatifs.
+                      <CreditCard className="text-theme-icon size-6 shrink-0" aria-hidden="true" />
+                      <span className="text-sm font-semibold text-gray-800">
+                        {t("ex.payment.external", { provider: app.external_payment.provider })}
+                        <span className="block text-xs font-normal text-gray-500">{t("ex.payment.externalHelp")}</span>
+                      </span>
                     </a>
                   ) : null}
-                  {editable &&
-                  config?.payment_enabled &&
-                  !app.external_payment &&
-                  app.status === "draft" &&
-                  amountMinor !== 0 ? (
-                    <ApplicationPayment
-                      applicationKey={applicationKey}
-                      beforePayment={save}
-                      onCancelled={handleCancelled}
-                      onPaid={() => {
-                        setNotice(
-                          "Paiement confirmé. Votre dossier est en suivi.",
-                        );
-                        router.push("/dashboard/applications");
-                      }}
-                    />
-                  ) : null}
                   {paymentDue && !config?.payment_enabled && !app.external_payment ? (
-                    <p role="alert" className="rounded-xl bg-[#fff8eb] p-4 text-sm text-[#975d20]">
+                    <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                       Le paiement en ligne n’est pas disponible pour cette prestation. Contactez le consulat.
                     </p>
                   ) : null}
-                  {editable && current.slug === "final-review" && canSubmit ? (
-                    <AsyncButton
-                      pending={pending}
-                      pendingLabel="Dépôt en cours…"
-                      type="button"
-                      onClick={() => void action("submit")}
-                    >
-                      Déposer mon dossier
-                    </AsyncButton>
-                  ) : !editable ? (
-                    <p className="rounded-xl bg-[#edf5ec] p-4">
-                      Votre dossier est en suivi. Les modifications seront
-                      possibles si le consulat vous demande des corrections.
+                  {!editable ? (
+                    <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                      Votre dossier est en suivi. Les modifications seront possibles si le consulat vous demande des corrections.
                     </p>
                   ) : null}
-                </>
+                </div>
               )}
             </div>
-            {editable ? (
-              <div className="mt-8 flex flex-col gap-3 border-t pt-6 sm:flex-row">
-                <div className="min-w-0 sm:flex-1">
-                  <AsyncButton
-                    type="button"
-                    variant="secondary"
-                    pending={pending}
-                    onClick={() => void action("save")}
-                  >
-                    Enregistrer le brouillon
-                  </AsyncButton>
-                </div>
-                {step < total - 1 ? (
-                  <div className="min-w-0 sm:flex-1">
-                    <AsyncButton
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                disabled={pending || step === 0}
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-500 px-6 py-3 font-medium text-white transition hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t("ex.form.previous")}
+              </button>
+
+              <div className="flex flex-col items-center gap-2">
+                <span className="text-sm text-gray-500">
+                  {t("ex.form.step")} {step + 1} {t("ex.form.of")} {total}
+                </span>
+                {editable ? (
+                  <>
+                    <button
                       type="button"
-                      pending={pending}
-                      onClick={() => void action("next")}
+                      disabled={pending}
+                      onClick={() => void action("save")}
+                      className="inline-flex items-center gap-2 rounded-lg border-2 border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
                     >
-                      Enregistrer et continuer →
-                    </AsyncButton>
-                  </div>
+                      {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+                      {t("ex.form.saveDraft")}
+                    </button>
+                    <span className="text-center text-[11px] text-gray-400">{t("ex.form.draftPurgeNotice")}</span>
+                  </>
                 ) : null}
               </div>
-            ) : null}
-          </section>
-        </div>
-      )}
+
+              {!lastStep ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void action("next")}
+                  className="btn-theme inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t("ex.form.next")}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+              ) : editable && canSubmit ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void action("submit")}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-500 px-6 py-3 font-medium text-white transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
+                  {t("ex.form.submit")}
+                </button>
+              ) : showPayButton ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setPaymentOpen(true)}
+                  className="btn-theme inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 font-medium text-white transition disabled:opacity-50"
+                >
+                  <CreditCard className="size-4" aria-hidden="true" />
+                  {t("ex.form.payOnline")}
+                </button>
+              ) : (
+                <span aria-hidden="true" className="hidden sm:block sm:w-32" />
+              )}
+            </div>
+          </div>
+        )}
+
+        {paymentOpen && app && editable ? (
+          <div role="dialog" aria-modal="true" aria-label={t("ex.payment.title")} className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/50 p-4">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-800">{t("ex.payment.title")}</h3>
+                  <p className="text-sm text-gray-500">{t("ex.payment.description")}</p>
+                </div>
+                <button type="button" aria-label={t("common.close")} onClick={() => setPaymentOpen(false)} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100">
+                  <X className="size-5" />
+                </button>
+              </div>
+              <ApplicationPayment
+                applicationKey={applicationKey}
+                beforePayment={save}
+                onCancelled={() => {
+                  setPaymentOpen(false);
+                  handleCancelled();
+                }}
+                onPaid={() => {
+                  setPaymentOpen(false);
+                  setNotice("Paiement confirmé. Votre dossier est en suivi.");
+                  router.push("/dashboard/applications");
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
       {app && !editable && app.status !== "awaiting_payment" ? (
         <ApplicationTracking applicationKey={applicationKey} />
       ) : null}
     </JourneyShell>
+  );
+}
+
+const spanClasses: Record<number, string> = {
+  1: "col-span-12 md:col-span-1",
+  2: "col-span-12 md:col-span-2",
+  3: "col-span-12 md:col-span-3",
+  4: "col-span-12 md:col-span-4",
+  5: "col-span-12 md:col-span-5",
+  6: "col-span-12 md:col-span-6",
+  7: "col-span-12 md:col-span-7",
+  8: "col-span-12 md:col-span-8",
+  9: "col-span-12 md:col-span-9",
+  10: "col-span-12 md:col-span-10",
+  11: "col-span-12 md:col-span-11",
+  12: "col-span-12",
+};
+
+function spanClass(span: number): string {
+  return spanClasses[span] ?? "col-span-12";
+}
+
+const stepIcons: Record<string, LucideIcon> = {
+  documents: Upload,
+  upload: Upload,
+  speed: Zap,
+  delivery: Truck,
+  payment: CreditCard,
+  beneficiary: User,
+  "final-review": CreditCard,
+};
+
+function stepIcon(step: Step | undefined): LucideIcon {
+  if (!step) return FileText;
+  return stepIcons[step.icon ?? ""] ?? stepIcons[step.slug] ?? FileText;
+}
+
+type OptionCard = { value: string; label: string; badge?: string; help?: string; icon?: LucideIcon };
+
+/** Cartes de choix façon Express54 : icône, libellé, pastille et aide, bordure du thème quand sélectionnée. */
+function OptionCards({
+  name,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  name: string;
+  value: string;
+  options: OptionCard[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={`mt-1 grid gap-3 ${options.length > 1 ? "sm:grid-cols-2" : ""}`}>
+      {options.map((option) => {
+        const Icon = option.icon;
+        const selected = value === option.value;
+        return (
+          <label
+            key={option.value}
+            className={`relative flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors ${selected ? "border-theme-focus bg-theme-soft" : "border-gray-200 hover:border-gray-300"}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={selected}
+              disabled={disabled}
+              onChange={() => onChange(option.value)}
+              className="radio-theme mt-0.5 size-4 shrink-0"
+            />
+            {Icon ? <Icon className="text-theme-icon size-5 shrink-0" aria-hidden="true" /> : null}
+            <span className="min-w-0">
+              <span className="flex items-center gap-2">
+                <span className="font-medium text-gray-800">{option.label}</span>
+                {option.badge ? (
+                  <span className="bg-theme-tint text-theme-icon rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">{option.badge}</span>
+                ) : null}
+              </span>
+              {option.help ? <span className="mt-0.5 block text-sm text-gray-500">{option.help}</span> : null}
+            </span>
+          </label>
+        );
+      })}
+    </div>
   );
 }

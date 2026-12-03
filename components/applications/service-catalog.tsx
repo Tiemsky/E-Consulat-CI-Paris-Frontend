@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authRequest } from "@/lib/auth-api";
-import { Button } from "@/components/ui/button";
-import { LoaderCircle, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, LoaderCircle, Search } from "lucide-react";
 import { JourneyShell } from "./journey-shell";
 export type Configuration = {
   key: string;
@@ -111,6 +111,7 @@ function choices(
 }
 
 export function ServiceCatalog({ selection }: { selection: string[] }) {
+  const { t } = useI18n();
   const { user, isCheckingSession, authenticatedRequest } = useAuth();
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
@@ -167,102 +168,78 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           .toLocaleLowerCase("fr")
           .includes(query.trim().toLocaleLowerCase("fr")),
       );
+  const backHref = sub && service ? `${root}/${service.key}` : service ? root : "/dashboard";
+  const backLabel = sub && service
+    ? t("ex.service.backToService", { name: service.name_fr })
+    : service
+      ? t("ex.service.backToServices")
+      : t("ex.sidebar.home");
+  const title = sub?.name_fr ?? service?.name_fr ?? t("ex.sidebar.services");
+  const subtitle = sub ? t("ex.operation.pageSubtitle") : t("ex.service.selectService");
+
   return (
-    <JourneyShell
-      title={sub?.name_fr ?? service?.name_fr ?? "Services consulaires"}
-    >
-      <nav
-        aria-label="Fil d’Ariane"
-        className="mb-6 flex flex-wrap gap-2 text-sm text-primary"
-      >
-        <Link href={root}>Services</Link>
-        {service && (
-          <>
-            › <Link href={`${root}/${service.key}`}>{service.name_fr}</Link>
-          </>
-        )}
-        {sub && (
-          <>
-            › <span aria-current="page">{sub.name_fr}</span>
-          </>
-        )}
-      </nav>
-      <input
-        aria-label="Rechercher dans cette étape"
-        placeholder="Rechercher dans cette étape…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="mb-6 h-12 w-full rounded-xl border bg-white px-4"
-      />
-      {error && <p role="alert">{error}</p>}
+    <JourneyShell title={title} subtitle={subtitle}>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Link href={backHref} className="inline-flex items-center gap-2 rounded-lg border-2 border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {backLabel}
+        </Link>
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+          <input
+            aria-label={t("ex.common.search")}
+            placeholder={t("ex.common.search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="field-input pl-10!"
+          />
+        </div>
+      </div>
+      {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {loading || !user ? (
-        <p role="status">Chargement…</p>
+        <p role="status" className="flex items-center justify-center gap-2 py-16 text-gray-500">
+          <LoaderCircle className="size-5 animate-spin text-theme-icon" />
+          {t("ex.common.loading")}
+        </p>
       ) : (
         <>
           {!entries.length && !error && (
-            <p>
-              {invalid
-                ? "Ce choix ne figure plus au catalogue."
-                : "Aucun résultat pour cette sélection."}
-            </p>
+            <p className="py-16 text-center text-gray-500">{invalid ? t("ex.service.notFound") : t("ex.service.noCatalog")}</p>
           )}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {entries.map((item) => {
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {entries.map((item, index) => {
               const config = item.configuration;
               const active = config?.status === "active";
-              const external =
-                active &&
-                config.application_mode !== "internal" &&
-                config.external_url;
+              const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;
-              return (
-                <article
-                  key={item.key}
-                  className="flex flex-col gap-4 rounded-2xl border bg-white p-6"
-                >
-                  <h2 className="text-lg font-semibold">{item.label}</h2>
-                  {item.detail && (
-                    <p className="text-sm text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  )}
-                  <div className="mt-auto">
+              const cardClass = "card-animate group relative flex h-full flex-col items-center rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-theme-hover hover:shadow-xl";
+              const content = (
+                <>
+                  <span className="relative mb-5 mt-2 grid size-16 place-items-center">
+                    <span className="bg-theme-glow absolute inset-0 rotate-45 rounded-xl blur-md transition group-hover:blur-lg" aria-hidden="true" />
+                    <span className="bg-theme-icon-bg absolute inset-0 rotate-45 rounded-xl shadow-md" aria-hidden="true" />
+                    <FileText className="relative size-7 text-white" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-lg font-bold text-gray-800">{item.label}</h2>
+                  {item.detail ? <p className="mt-1 text-sm text-gray-500">{item.detail}</p> : null}
+                  <span className="mt-auto flex items-center gap-2 pt-5 text-sm font-semibold text-theme-link">
                     {item.href ? (
-                      <Button asChild>
-                        <Link href={item.href}>
-                          Choisir <ArrowRight />
-                        </Link>
-                      </Button>
+                      <>{t("ex.service.viewDetails")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : external ? (
-                      <Button asChild>
-                        <a
-                          href={external}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Accéder au prestataire ↗
-                        </a>
-                      </Button>
+                      <>{t("ex.service.external")} <ExternalLink className="size-4" aria-hidden="true" /></>
                     ) : available ? (
-                      <Button
-                        disabled={!!pending}
-                        onClick={() => void start(config)}
-                      >
-                        {pending === config.key && (
-                          <LoaderCircle className="animate-spin" />
-                        )}
-                        Commencer
-                      </Button>
+                      <>{pending === config.key ? <LoaderCircle className="size-4 animate-spin" /> : null}{t("ex.service.start")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : (
-                      <span className="text-sm text-muted-foreground">
-                        {config?.status === "suspended"
-                          ? "Prestation suspendue"
-                          : "Formulaire indisponible"}
-                      </span>
+                      <span className="text-gray-400">{config?.status === "suspended" ? t("ex.service.suspended") : t("ex.service.formUnavailable")}</span>
                     )}
-                  </div>
-                </article>
+                  </span>
+                </>
               );
+              const style = { animationDelay: `${Math.min(index, 12) * 60}ms` };
+              if (item.href) return <Link key={item.key} href={item.href} className={cardClass} style={style}>{content}</Link>;
+              if (external) return <a key={item.key} href={external} target="_blank" rel="noopener noreferrer" className={cardClass} style={style}>{content}</a>;
+              if (available) return <button key={item.key} type="button" disabled={!!pending} onClick={() => void start(config)} className={cardClass} style={style}>{content}</button>;
+              return <div key={item.key} className={`${cardClass} opacity-60`} style={style}>{content}</div>;
             })}
           </div>
         </>

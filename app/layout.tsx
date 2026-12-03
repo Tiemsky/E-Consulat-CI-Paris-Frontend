@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import "./globals.css";
+import "./express-theme.css";
 
 export const metadata: Metadata = {
   title: "e-Consulat | Côte d’Ivoire à Paris",

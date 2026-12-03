@@ -34,18 +34,15 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(__dirname, "..", "test-results", `${name}.png`), fullPage: true });
 }
 
-const next = (page: Page) => page.getByRole("button", { name: /Enregistrer et continuer/ });
+const next = (page: Page) => page.getByRole("button", { name: "Suivant", exact: true });
+const saved = (page: Page) => page.getByTestId("document-saved");
 
 /** Service → opération (le sous-service unique est sauté), uniquement par clics. */
 async function startPilotApplication(page: Page) {
   await page.goto("/dashboard/services");
-  await page
-    .getByRole("article")
-    .filter({ hasText: "Attestations et certificats" })
-    .getByRole("link", { name: /Choisir/ })
-    .click();
+  await page.getByRole("link", { name: /Attestations et certificats/ }).click();
   await shot(page, "02-operations");
-  await page.getByRole("button", { name: "Commencer" }).first().click();
+  await page.getByRole("button", { name: /Commencer/ }).first().click();
   await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
 }
 
@@ -60,9 +57,9 @@ async function reachFinalStep(page: Page, family: string) {
 
   const pdf = { name: "piece.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") };
   await page.getByLabel("Premier document à comparer").setInputFiles(pdf);
-  await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(1);
+  await expect(saved(page)).toHaveCount(1);
   await page.getByLabel("Second document à comparer").setInputFiles(pdf);
-  await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(2);
+  await expect(saved(page)).toHaveCount(2);
   await next(page).click();
   await expect(page.getByText(/Étape 3 sur 4/)).toBeVisible();
   await next(page).click();
@@ -76,20 +73,23 @@ test.beforeEach(async ({ page }) => {
 
 test("parcours citoyen : catalogue, formulaire, pièces, tarif, paiement", async ({ page }) => {
   await reachFinalStep(page, "Kone");
-  await expect(page.getByText(/Total de votre demande : 25,00/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Déposer mon dossier" })).toHaveCount(0);
+  await expect(page.getByText("Total de votre demande")).toBeVisible();
+  await expect(page.getByText(/25,00/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Soumettre" })).toHaveCount(0);
   await shot(page, "08-frais");
 
+  await page.getByRole("button", { name: "Payer en ligne" }).click();
   await page.getByRole("button", { name: "Préparer le paiement" }).click();
   await expect(page.getByText("carte-factice")).toBeVisible();
   await page.getByRole("button", { name: "Payer et confirmer" }).click();
   await page.waitForURL(/\/dashboard\/applications$/);
-  await expect(page.getByText("Déposée").first()).toBeVisible();
+  await expect(page.getByText("Soumise").first()).toBeVisible();
   await shot(page, "10-liste-apres-paiement");
 });
 
 test("reprise : un paiement préparé reste réglable après rechargement", async ({ page }) => {
   await reachFinalStep(page, "Reprise");
+  await page.getByRole("button", { name: "Payer en ligne" }).click();
   await page.getByRole("button", { name: "Préparer le paiement" }).click();
   await expect(page.getByText("carte-factice")).toBeVisible();
 
@@ -104,24 +104,21 @@ test("reprise : un paiement préparé reste réglable après rechargement", asyn
 
 test("annulation : le dossier redevient un brouillon modifiable", async ({ page }) => {
   await reachFinalStep(page, "Annule");
+  await page.getByRole("button", { name: "Payer en ligne" }).click();
   await page.getByRole("button", { name: "Préparer le paiement" }).click();
   await expect(page.getByText("carte-factice")).toBeVisible();
 
   await page.getByRole("button", { name: "Annuler le paiement" }).click();
   await expect(page.getByText(/Paiement annulé/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Préparer le paiement" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Payer en ligne" })).toBeVisible();
   await shot(page, "12-annulation");
 });
 
 test("prestation gratuite : aucun paiement, dépôt direct", async ({ page }) => {
   await page.goto("/dashboard/services");
-  await page
-    .getByRole("article")
-    .filter({ hasText: "État civil" })
-    .getByRole("link", { name: /Choisir/ })
-    .click();
+  await page.getByRole("link", { name: /État civil/ }).click();
   await shot(page, "13-gratuit-catalogue");
-  await page.getByRole("button", { name: "Commencer" }).first().click();
+  await page.getByRole("button", { name: /Commencer/ }).first().click();
   await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
 
   await page.getByLabel(/^Prénoms du défunt/).fill("Yao");
@@ -134,15 +131,15 @@ test("prestation gratuite : aucun paiement, dépôt direct", async ({ page }) =>
   const count = await files.count();
   for (let index = 0; index < count; index++) {
     await files.nth(index).setInputFiles(pdf);
-    await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(index + 1);
+    await expect(saved(page)).toHaveCount(index + 1);
   }
   for (const stepNumber of [3, 4, 5]) {
     await next(page).click();
     await expect(page.getByText(new RegExp(`Étape ${stepNumber} sur 5`))).toBeVisible();
   }
-  await expect(page.getByText(/Total de votre demande : 0,00/)).toBeVisible();
+  await expect(page.getByText(/0,00/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Préparer le paiement" })).toHaveCount(0);
   await shot(page, "14-gratuit-final");
-  await page.getByRole("button", { name: "Déposer mon dossier" }).click();
+  await page.getByRole("button", { name: "Soumettre" }).click();
   await expect(page.getByText(/Votre dossier a été déposé/)).toBeVisible();
 });

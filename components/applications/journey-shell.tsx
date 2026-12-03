@@ -1,4 +1,10 @@
-import Link from "next/link";
-export function JourneyShell({ title, children }: { title: string; children: React.ReactNode }) {
- return <main className="min-h-screen bg-[#f6f7f2] text-[#263a2d]"><header className="border-b bg-white px-6 py-5"><nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4"><Link href="/dashboard" className="font-bold text-[#087a43]">e-Consulat · Paris</Link><div className="flex gap-5 text-sm"><Link href="/dashboard/services">Services</Link><Link href="/dashboard/applications">Mes démarches</Link></div></nav></header><div className="mx-auto max-w-6xl px-5 py-10"><Link href="/dashboard" className="text-sm text-[#64806c]">← Mon espace</Link><h1 className="mb-8 mt-4 text-3xl font-semibold tracking-tight">{title}</h1>{children}</div></main>;
+import { ExpressPageTitle, ExpressShell } from "@/components/express/express-shell";
+
+export function JourneyShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+  return (
+    <ExpressShell>
+      <ExpressPageTitle title={title} subtitle={subtitle} />
+      {children}
+    </ExpressShell>
+  );
 }

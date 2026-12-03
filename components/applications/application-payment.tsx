@@ -147,15 +147,16 @@ export function ApplicationPayment({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border p-5">
+    <div className="ex-app space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-5">
       <Script src="https://js.stripe.com/v3/" strategy="afterInteractive" />
-      <p className="font-semibold">Paiement sécurisé par carte {amount}</p>
+      <p className="text-base font-bold text-gray-800">Paiement sécurisé par carte {amount}</p>
       {error ? (
         <p role="alert" className="text-sm text-red-800">
           {error}
         </p>
       ) : null}
-      <div ref={mount} className={ready ? "rounded-lg border bg-white p-4" : ""} />
+      <div ref={mount} className={ready ? "rounded-xl border-2 border-gray-300 bg-white p-4" : ""} />
+      <p className="text-[11px] text-gray-400">Paiement sécurisé par Stripe. Vos données bancaires ne transitent jamais par nos serveurs.</p>
       <AsyncButton type="button" pending={pending} onClick={() => void (ready ? pay() : prepare())}>
         {ready ? "Payer et confirmer" : resume ? "Reprendre le paiement" : "Préparer le paiement"}
       </AsyncButton>

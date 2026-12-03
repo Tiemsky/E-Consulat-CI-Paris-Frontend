@@ -1,0 +1,124 @@
+/*
+ * Style de l'espace usager, repris d'Express54 (police Futura, classes `theme-*`, champs, cartes).
+ * Seule différence : la couleur primaire est le vert de Paris (--theme-primary), l'orange sert d'accent.
+ * Tout est limité à `.ex-app` pour ne pas affecter l'authentification, le personnel et l'administration.
+ */
+
+@font-face { font-family: "Futura PT Light"; src: url("/fonts/FuturaLTProLight.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Futura PT Book"; src: url("/fonts/FuturaLTProBook.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Futura PT Medium"; src: url("/fonts/FuturaLTProMedium.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Futura PT Bold"; src: url("/fonts/FuturaLTProBold.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Futura PT Heavy"; src: url("/fonts/FuturaLTProHeavy.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Futura PT Extra Bold"; src: url("/fonts/FuturaLTProXBold.otf") format("opentype"); font-display: swap; }
+
+.ex-app {
+  --theme-primary: #087a43;
+  --theme-accent: #f59e0b;
+  --theme-sidebar-bg: #087a43;
+  font-family: "Futura PT Book", "Trebuchet MS", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ex-app h1,
+.ex-app h2,
+.ex-app h3,
+.ex-app h4 {
+  font-family: "Futura PT Bold", "Trebuchet MS", sans-serif;
+}
+
+.ex-app button:not(:disabled) { cursor: pointer; }
+.ex-app button:disabled { cursor: not-allowed; }
+.ex-app a { text-decoration: none; color: inherit; }
+
+.ex-app .text-theme-primary-text,
+.ex-app .text-theme-accent-text,
+.ex-app .text-theme-icon,
+.ex-app .text-theme-link { color: var(--theme-primary); }
+.ex-app .text-theme-strong { color: var(--theme-primary); }
+.ex-app .border-theme { border-color: var(--theme-primary); }
+.ex-app .border-theme-strong { border-color: var(--theme-primary); }
+.ex-app .border-theme-focus { border-color: var(--theme-primary); }
+.ex-app .border-theme-border { border-color: color-mix(in srgb, var(--theme-primary) 30%, transparent); }
+.ex-app .border-theme-hover:hover { border-color: color-mix(in srgb, var(--theme-primary) 40%, transparent); }
+.ex-app .bg-theme-soft { background-color: color-mix(in srgb, var(--theme-primary) 8%, white); }
+.ex-app .bg-theme-tint { background-color: color-mix(in srgb, var(--theme-primary) 10%, white); }
+.ex-app .bg-theme-bar {
+  background: linear-gradient(to right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 80%, var(--theme-accent)));
+}
+.ex-app .bg-theme-bar-secondary { background: var(--theme-accent); }
+.ex-app .bg-theme-circle { background-color: color-mix(in srgb, var(--theme-primary) 20%, transparent); }
+.ex-app .bg-theme-glow { background-color: color-mix(in srgb, var(--theme-primary) 40%, transparent); }
+.ex-app .bg-theme-icon-bg {
+  background: linear-gradient(to bottom right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 80%, #000));
+}
+.ex-app .bg-theme-btn { background-color: var(--theme-primary); }
+.ex-app .btn-theme { background-color: var(--theme-primary); }
+.ex-app .btn-theme:hover:not(:disabled) { background-color: color-mix(in srgb, var(--theme-primary) 85%, black); }
+.ex-app .step-active { background-color: var(--theme-primary); }
+.ex-app .radio-theme { accent-color: var(--theme-primary); }
+
+.ex-app .text-theme-gradient {
+  background: linear-gradient(
+    to right,
+    var(--theme-primary),
+    color-mix(in srgb, var(--theme-primary) 70%, var(--theme-accent)),
+    var(--theme-primary)
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 200% 200%;
+  animation: ex-gradient 3s ease infinite;
+}
+
+@keyframes ex-gradient {
+  0%, 100% { background-position: left center; }
+  50% { background-position: right center; }
+}
+
+.ex-app .card-animate {
+  animation: ex-fade-in-scale 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  opacity: 0;
+}
+
+@keyframes ex-fade-in-scale {
+  from { opacity: 0; transform: scale(0.9) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ex-app .field-label {
+  display: block;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.ex-app .field-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 2px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: all 0.3s ease;
+  background-color: white;
+}
+
+.ex-app .field-input:focus {
+  outline: none;
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-primary) 20%, transparent);
+}
+
+.ex-app .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.ex-app .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+.ex-app .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.35); border-radius: 10px; }
+.ex-app .custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.1); }
+
+.ex-app .scrollbar-hidden { scrollbar-width: none; }
+.ex-app .scrollbar-hidden::-webkit-scrollbar { display: none; }
+
+@media (max-width: 640px) {
+  .ex-app .card-animate { animation-duration: 0.4s; }
+}
