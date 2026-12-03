@@ -5,6 +5,7 @@ import { LoaderCircle, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { EmptyBlock, ErrorBanner, Field, LoadingBlock, PageHeader, Pagination, Panel, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
+import { DateField } from "@/components/shared/date-field";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { AuthApiError } from "@/lib/auth-api";
@@ -81,7 +82,7 @@ export function SlotManager() {
         <Panel>
           <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4">
             <label htmlFor="slots-from" className="text-xs font-semibold text-gray-700">{t("staff.slots.bulk.from")}</label>
-            <input id="slots-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className={`${inputClass} w-44`} />
+            <div className="w-48"><DateField id="slots-from" value={from} onChange={(iso) => { setFrom(iso); setPage(1); }} className={inputClass} /></div>
           </div>
           {loading && !data ? <LoadingBlock /> : null}
           {!loading && slots.length === 0 ? <EmptyBlock message={t("staff.slots.empty")} /> : null}
@@ -113,7 +114,7 @@ export function SlotManager() {
             <Panel>
               <form onSubmit={createSlot} className="space-y-3 p-5">
                 <h2 className="text-base font-semibold text-gray-900">{t("staff.slots.create")}</h2>
-                <Field label={t("staff.slots.date")} htmlFor="slot-date"><input id="slot-date" type="date" required value={single.slot_date} onChange={(event) => setSingle({ ...single, slot_date: event.target.value })} className={inputClass} /></Field>
+                <Field label={t("staff.slots.date")} htmlFor="slot-date"><DateField id="slot-date" required value={single.slot_date} onChange={(iso) => setSingle({ ...single, slot_date: iso })} className={inputClass} /></Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t("staff.slots.time")} htmlFor="slot-time"><input id="slot-time" type="time" required value={single.start_time} onChange={(event) => setSingle({ ...single, start_time: event.target.value })} className={inputClass} /></Field>
                   <Field label={t("staff.slots.capacity")} htmlFor="slot-capacity"><input id="slot-capacity" type="number" min={1} max={100} required value={single.capacity} onChange={(event) => setSingle({ ...single, capacity: Number(event.target.value) })} className={inputClass} /></Field>
@@ -126,8 +127,8 @@ export function SlotManager() {
               <form onSubmit={generateSlots} className="space-y-3 p-5">
                 <h2 className="text-base font-semibold text-gray-900">{t("staff.slots.bulk")}</h2>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label={t("staff.slots.bulk.from")} htmlFor="bulk-from"><input id="bulk-from" type="date" required value={bulk.start_date} onChange={(event) => setBulk({ ...bulk, start_date: event.target.value })} className={inputClass} /></Field>
-                  <Field label={t("staff.slots.bulk.to")} htmlFor="bulk-to"><input id="bulk-to" type="date" required value={bulk.end_date} onChange={(event) => setBulk({ ...bulk, end_date: event.target.value })} className={inputClass} /></Field>
+                  <Field label={t("staff.slots.bulk.from")} htmlFor="bulk-from"><DateField id="bulk-from" required value={bulk.start_date} onChange={(iso) => setBulk({ ...bulk, start_date: iso })} className={inputClass} /></Field>
+                  <Field label={t("staff.slots.bulk.to")} htmlFor="bulk-to"><DateField id="bulk-to" required value={bulk.end_date} onChange={(iso) => setBulk({ ...bulk, end_date: iso })} className={inputClass} /></Field>
                 </div>
                 <fieldset>
                   <legend className="mb-1.5 text-xs font-semibold text-gray-700">{t("staff.slots.bulk.days")}</legend>

@@ -7,18 +7,39 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton, FormAlert, PasswordField } from "@/components/auth/auth-form";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ExpressPageTitle, ExpressShell } from "@/components/express/express-shell";
-import { AuthApiError, firstFieldError } from "@/lib/auth-api";
+import { AuthApiError, firstFieldError, type AuthUser } from "@/lib/auth-api";
 import { setSessionStorageValue } from "@/lib/session-storage";
 
 export default function AccountSecurityPage() {
   const router = useRouter();
-  const { user, isCheckingSession, clearSession, authenticatedRequest } = useAuth();
+  const { user, isCheckingSession, clearSession, authenticatedRequest, updateUser } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<AuthApiError | null>(null);
   const [localError, setLocalError] = useState("");
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [profilePending, setProfilePending] = useState(false);
+  const [profileError, setProfileError] = useState<AuthApiError | null>(null);
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  async function handleProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileError(null);
+    setProfileSaved(false);
+    setProfilePending(true);
+    try {
+      const response = await authenticatedRequest<AuthUser>("/auth/profile", { method: "PUT", body: { name: (displayName ?? user?.name ?? "").trim() } });
+      updateUser(response.data as AuthUser);
+      setDisplayName(null);
+      setProfileSaved(true);
+    } catch (caught) {
+      setProfileError(caught instanceof AuthApiError ? caught : new AuthApiError("La mise à jour du profil a échoué.", 0));
+    } finally {
+      setProfilePending(false);
+    }
+  }
 
   useEffect(() => {
     if (!isCheckingSession && !user) router.replace("/login");
@@ -80,6 +101,19 @@ export default function AccountSecurityPage() {
               <p className="truncate text-lg font-bold text-gray-800">{user.name}</p>
               <p className="truncate text-sm text-muted-foreground">{user.email}</p>
             </div>
+          </section>
+          <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">Modifier mon nom</h2>
+            <form onSubmit={handleProfile} className="mt-4 space-y-4">
+              {profileError ? <FormAlert>{profileError.message}</FormAlert> : null}
+              {profileSaved ? <p role="status" className="text-sm font-medium text-[#17603e]">Votre nom a été mis à jour.</p> : null}
+              <div>
+                <label htmlFor="profile-name" className="mb-1.5 block text-sm font-medium text-gray-800">Nom complet</label>
+                <input id="profile-name" name="name" autoComplete="name" required maxLength={150} className="field-input" value={displayName ?? user.name} onChange={(event) => { setDisplayName(event.target.value); setProfileSaved(false); }} aria-invalid={firstFieldError(profileError, "name") ? true : undefined} />
+                {firstFieldError(profileError, "name") ? <p className="mt-1 text-xs text-red-800">{firstFieldError(profileError, "name")}</p> : null}
+              </div>
+              <AsyncButton pending={profilePending} pendingLabel="Enregistrement…">Enregistrer</AsyncButton>
+            </form>
           </section>
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">Modifier le mot de passe</h2>

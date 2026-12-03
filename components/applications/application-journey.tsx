@@ -34,6 +34,7 @@ import { useDocumentPreview } from "@/hooks/use-document-preview";
 import { extensionFor } from "@/lib/document-preview";
 import { authRequest } from "@/lib/auth-api";
 import { ApplicationTracking } from "./application-tracking";
+import { DateField } from "@/components/shared/date-field";
 import { ApplicationPayment } from "./application-payment";
 import { Modal } from "@/components/shared/modal";
 import { JourneyShell } from "./journey-shell";
@@ -622,6 +623,13 @@ export function ApplicationJourney({
             value={String(value ?? "")}
             onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           />
+        ) : field.type === "date" ? (
+          <DateField
+            id={`f-${key}`}
+            disabled={!editable}
+            value={String(value ?? "")}
+            onChange={(iso) => setValues({ ...values, [key]: iso })}
+          />
         ) : (
           <input
             id={`f-${key}`}
@@ -629,7 +637,7 @@ export function ApplicationJourney({
             disabled={!editable}
             className="field-input"
             type={
-              ["date", "email", "number"].includes(field.type)
+              ["email", "number"].includes(field.type)
                 ? field.type
                 : field.type === "phone"
                   ? "tel"

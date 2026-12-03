@@ -21,6 +21,7 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
   clearSession: () => void;
+  updateUser: (user: AuthUser) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -161,9 +162,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(null);
   }, []);
 
+  const updateUser = useCallback((next: AuthUser) => setUser(next), []);
+
   const value = useMemo(
-    () => ({ user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession }),
-    [user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession],
+    () => ({ user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession, updateUser }),
+    [user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
