@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8002/api/v1}
     image: e-consulat-paris-frontend:latest
     container_name: e-consulat-paris-frontend

@@ -59,7 +59,7 @@ export async function authRequest<T>(
       cache: "no-store",
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/json",
+        ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         "X-Client-Type": "web",
         ...(options.accessToken
           ? { Authorization: `Bearer ${options.accessToken}` }
@@ -67,7 +67,7 @@ export async function authRequest<T>(
       },
       ...(options.body === undefined
         ? {}
-        : { body: JSON.stringify(options.body) }),
+        : { body: options.body instanceof FormData ? options.body : JSON.stringify(options.body) }),
     });
   } catch {
     throw new AuthApiError(
