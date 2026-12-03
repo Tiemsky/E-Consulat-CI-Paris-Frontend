@@ -17,7 +17,8 @@ type QueueKey = "todo" | "waiting" | "done";
 /** Files de travail : ce qui attend une action du rôle, ce qui attend quelqu'un d'autre, ce qui est terminé. */
 const queuesByRole: Record<string, Record<QueueKey, string[]>> = {
   agent: { todo: ["submitted", "in_review"], waiting: ["returned", "approved", "accepted"], done: ["validated", "rejected"] },
-  supervisor: { todo: ["approved", "accepted"], waiting: ["submitted", "in_review", "returned"], done: ["validated", "rejected"] },
+  /** Le superviseur ne voit un dossier qu'une fois l'agent l'a approuvé : rien « en attente d'un autre acteur ». */
+  supervisor: { todo: ["approved", "accepted"], waiting: [], done: ["validated", "rejected"] },
 };
 const queueOrder: QueueKey[] = ["todo", "waiting", "done"];
 /** Verbe d'action par statut, repris des décisions de la revue : proposé seulement quand le dossier attend ce rôle. */
@@ -150,7 +151,7 @@ export function ApplicationQueue() {
 
       {queues ? (
         <div role="tablist" aria-label={t("staff.queues.label")} className="mb-4 flex flex-wrap gap-2">
-          {queueOrder.map((key) => {
+          {queueOrder.filter((key) => queues[key].length > 0).map((key) => {
             const count = queues[key].reduce((sum, item) => sum + (stats.data?.by_status?.[item] ?? 0), 0);
             const active = queue === key;
             return (
