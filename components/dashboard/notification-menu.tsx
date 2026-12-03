@@ -104,16 +104,16 @@ export function NotificationMenu({ floating = false }: { floating?: boolean } = 
 
       {open ? <section aria-label="Notifications récentes" className="absolute right-0 top-12 z-50 w-[min(360px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-[#e5e9e1] bg-white shadow-[0_18px_50px_-22px_rgba(19,56,37,.35)]">
         <header className="flex items-center justify-between border-b border-[#edf0e9] px-4 py-3.5">
-          <div><h2 className="text-sm font-semibold text-[#304638]">Notifications</h2><p className="mt-0.5 text-[11px] text-[#859187]">{unreadCount ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : "Vous êtes à jour"}</p></div>
-          <Button type="button" variant="ghost" size="sm" disabled={!unreadCount || markingAll} onClick={() => void markAllAsRead()} className="h-8 gap-1.5 px-2 text-[11px] font-semibold text-[#267044]">{markingAll ? <LoaderCircle className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}Tout lire</Button>
+          <div><h2 className="text-sm font-semibold text-[#304638]">Notifications</h2><p className="mt-0.5 text-xs text-muted-foreground">{unreadCount ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : "Vous êtes à jour"}</p></div>
+          <Button type="button" variant="ghost" size="sm" disabled={!unreadCount || markingAll} onClick={() => void markAllAsRead()} className="h-8 gap-1.5 px-2 text-xs font-semibold text-[#267044]">{markingAll ? <LoaderCircle className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}Tout lire</Button>
         </header>
         {error ? <p role="alert" className="border-b border-[#f0d3cf] bg-[#fff5f3] px-4 py-2.5 text-xs leading-5 text-[#8f342d]">{error}</p> : null}
         <div className="max-h-[min(440px,65vh)] overflow-y-auto">
           {loading ? <div role="status" className="flex items-center justify-center gap-2 px-4 py-10 text-xs font-medium text-[#718074]"><LoaderCircle className="size-4 animate-spin text-[#16824a]" />Chargement des notifications…</div> : null}
-          {!loading && notifications.length === 0 ? <p className="px-5 py-10 text-center text-sm text-[#7c897e]">Aucune notification pour le moment.</p> : null}
+          {!loading && notifications.length === 0 ? <p className="px-5 py-10 text-center text-sm text-muted-foreground">Aucune notification pour le moment.</p> : null}
           {!loading ? notifications.map((notification) => <button key={notification.id} type="button" disabled={markingId !== null} onClick={() => void markAsRead(notification)} className={`block w-full border-b border-[#f0f2ed] px-4 py-3 text-left transition last:border-0 hover:bg-[#f8faf7] disabled:cursor-wait ${notification.read_at ? "bg-white" : "bg-[#f5f9f4]"}`}>
             <span className="flex items-start gap-2.5"><span className={`mt-1.5 size-2 shrink-0 rounded-full ${notification.read_at ? "bg-transparent" : "bg-[#26814a]"}`} />
-              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold leading-5 text-[#344b3b]">{notification.title_fr ?? "Mise à jour de votre démarche"}</span>{notification.body_fr ? <span className="mt-0.5 block text-xs leading-5 text-[#718074]">{notification.body_fr}</span> : null}<span className="mt-1.5 block text-[10px] text-[#939d93]">{formatNotificationDate(notification.created_at)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold leading-5 text-[#344b3b]">{notification.title_fr ?? "Mise à jour de votre démarche"}</span>{notification.body_fr ? <span className="mt-0.5 block text-xs leading-5 text-[#718074]">{notification.body_fr}</span> : null}<span className="mt-1.5 block text-xs text-muted-foreground">{formatNotificationDate(notification.created_at)}</span></span>
               {markingId === notification.id ? <LoaderCircle className="mt-1 size-3.5 shrink-0 animate-spin text-[#16824a]" /> : null}
             </span>
           </button>) : null}

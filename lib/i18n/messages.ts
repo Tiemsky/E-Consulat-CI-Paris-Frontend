@@ -3,6 +3,11 @@
  * ici doit exister en anglais (le typage `Messages` l'impose).
  */
 const fr = {
+  "admin.stats.values": "Consulter les valeurs par jour",
+  "shell.skipContent": "Aller au contenu",
+  "shell.workspace": "Mon espace consulaire",
+  "ex.home.welcome": "Bienvenue, {name}",
+  "ex.home.guidance": "Préparez une démarche ou retrouvez les prochaines étapes de vos demandes.",
   "ex.preview.loading": "Chargement de l'aperçu…",
   "ex.preview.download": "Télécharger",
   "ex.preview.downloadFile": "Télécharger la pièce",
@@ -28,14 +33,14 @@ const fr = {
   "ex.common.retry": "Réessayer",
   "ex.common.delete": "Supprimer",
   "ex.home.banner": "Consulat Général de Côte d’Ivoire à Paris",
-  "ex.home.applications": "Applications",
-  "ex.home.newApplication": "Nouvelle application",
-  "ex.home.noApplications": "Aucune application pour l'instant.",
+  "ex.home.applications": "Mes demandes",
+  "ex.home.newApplication": "Nouvelle demande",
+  "ex.home.noApplications": "Aucune demande ne correspond à votre recherche.",
   "ex.home.filter_all": "Toutes",
   "ex.home.filter_in_progress": "En cours",
   "ex.home.filter_draft": "Brouillons",
   "ex.home.filter_returned": "Retournées",
-  "ex.home.filter_completed": "Complétées",
+  "ex.home.filter_completed": "Terminées",
   "ex.table.number": "N°",
   "ex.table.reference": "Référence",
   "ex.table.service": "Service",
@@ -365,6 +370,11 @@ export type MessageKey = keyof typeof fr;
 export type Messages = Record<MessageKey, string>;
 
 const en: Messages = {
+  "admin.stats.values": "View daily values",
+  "shell.skipContent": "Skip to content",
+  "shell.workspace": "My consular workspace",
+  "ex.home.welcome": "Welcome, {name}",
+  "ex.home.guidance": "Start a procedure or find the next steps for your applications.",
   "ex.preview.loading": "Loading preview…",
   "ex.preview.download": "Download",
   "ex.preview.downloadFile": "Download the document",
@@ -390,7 +400,7 @@ const en: Messages = {
   "ex.common.retry": "Retry",
   "ex.common.delete": "Delete",
   "ex.home.banner": "Consulate General of Côte d’Ivoire in Paris",
-  "ex.home.applications": "Applications",
+  "ex.home.applications": "My applications",
   "ex.home.newApplication": "New application",
   "ex.home.noApplications": "No applications yet.",
   "ex.home.filter_all": "All",

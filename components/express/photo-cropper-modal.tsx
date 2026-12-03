@@ -80,11 +80,11 @@ export function PhotoCropperModal({ file, onCropped, onClose }: Props) {
       <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
         <div className="mb-3 flex items-start justify-between gap-3">
           <h3 className="text-lg font-bold text-gray-800">{t("ex.photo.title")}</h3>
-          <button type="button" aria-label={t("common.close")} onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100">
+          <button type="button" aria-label={t("common.close")} onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-gray-100">
             <X className="size-5" />
           </button>
         </div>
-        <p className="mb-3 text-xs text-gray-500">{t("ex.photo.required")}</p>
+        <p className="mb-3 text-xs text-muted-foreground">{t("ex.photo.required")}</p>
         <div
           className="relative mx-auto touch-none overflow-hidden rounded-xl border-2 border-gray-300 bg-gray-100"
           style={{ width: STAGE, height: STAGE, maxWidth: "100%" }}

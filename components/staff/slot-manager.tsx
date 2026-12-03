@@ -90,7 +90,7 @@ export function SlotManager() {
               <li key={slot.key} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                 <span className="min-w-0 flex-1 text-sm font-semibold text-gray-900">
                   {formatDate(slot.slot_date, { weekday: "short", day: "numeric", month: "short" })} · {slot.start_time}
-                  <span className="ml-2 text-xs font-normal text-gray-500">{t("staff.slots.booked", { booked: slot.booked_count, capacity: slot.capacity })}</span>
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">{t("staff.slots.booked", { booked: slot.booked_count, capacity: slot.capacity })}</span>
                 </span>
                 {isSupervisor ? (
                   <>
@@ -133,7 +133,7 @@ export function SlotManager() {
                   <legend className="mb-1.5 text-xs font-semibold text-gray-700">{t("staff.slots.bulk.days")}</legend>
                   <div className="flex flex-wrap gap-1.5">
                     {weekdays.map((day) => (
-                      <button key={day.value} type="button" aria-pressed={bulk.days_of_week.includes(day.value)} onClick={() => toggleDay(day.value)} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${bulk.days_of_week.includes(day.value) ? "border-(--theme-primary) bg-green-50 text-green-800" : "border-gray-200 text-gray-500"}`}>
+                      <button key={day.value} type="button" aria-pressed={bulk.days_of_week.includes(day.value)} onClick={() => toggleDay(day.value)} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${bulk.days_of_week.includes(day.value) ? "border-(--theme-primary) bg-green-50 text-green-800" : "border-gray-200 text-muted-foreground"}`}>
                         {day.label.split(" / ")[0]}
                       </button>
                     ))}

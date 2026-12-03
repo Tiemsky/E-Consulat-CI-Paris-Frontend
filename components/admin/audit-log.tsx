@@ -40,7 +40,7 @@ export function AuditLog() {
         {entries.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-gray-200 text-[10px] uppercase tracking-[.12em] text-gray-500">
+              <thead className="border-b border-gray-200 text-xs uppercase tracking-[.12em] text-muted-foreground">
                 <tr><th className="px-5 py-3">{t("admin.audit.date")}</th><th className="px-3 py-3">{t("admin.audit.action")}</th><th className="px-3 py-3">{t("admin.audit.actor")}</th><th className="px-5 py-3">{t("admin.audit.target")}</th></tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -48,7 +48,7 @@ export function AuditLog() {
                   <tr key={entry.key} className="align-top">
                     <td className="whitespace-nowrap px-5 py-3 text-xs text-gray-600">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="px-3 py-3 font-mono text-xs font-semibold text-gray-900">{entry.action}</td>
-                    <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "—"}<span className="block text-xs text-gray-500">{entry.actor?.email}</span></td>
+                    <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "—"}<span className="block text-xs text-muted-foreground">{entry.actor?.email}</span></td>
                     <td className="px-5 py-3 text-xs text-gray-600">{entry.target_type}<span className="block font-mono">{entry.target_key}</span></td>
                   </tr>
                 ))}

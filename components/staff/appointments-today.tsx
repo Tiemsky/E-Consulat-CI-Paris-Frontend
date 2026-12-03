@@ -30,7 +30,7 @@ export function AppointmentsToday() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</span>
-                  <span className="mt-1 block text-xs text-gray-500">
+                  <span className="mt-1 block text-xs text-muted-foreground">
                     {t("common.reference")} {application.key.slice(0, 8).toUpperCase()}
                     {application.appointment?.checked_in_at ? ` · ${t("staff.review.checkin.done", { date: formatDate(application.appointment.checked_in_at, { timeStyle: "short" }) })}` : ""}
                   </span>

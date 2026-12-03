@@ -28,16 +28,16 @@ function BreakdownList({ entries, label }: { entries: Array<[string, number]>; l
 }
 
 function TimeSeries({ points }: { points: Array<{ date: string; total: number }> }) {
-  const { formatDate } = useI18n();
+  const { formatDate, t } = useI18n();
   const max = Math.max(1, ...points.map((point) => point.total));
   return (
-    <div role="img" aria-label="Dépôts de dossiers par jour" className="flex h-40 items-end gap-1">
+    <div><div aria-hidden="true" className="flex h-40 items-end gap-1">
       {points.map((point) => (
         <div key={point.date} title={`${formatDate(point.date)} : ${point.total}`} className="flex h-full min-w-0 flex-1 items-end">
           <div className="w-full rounded-t bg-(--theme-primary)/80 transition hover:bg-(--theme-primary)" style={{ height: `${Math.max(point.total > 0 ? 6 : 2, (point.total / max) * 100)}%`, opacity: point.total === 0 ? 0.25 : 1 }} />
         </div>
       ))}
-    </div>
+    </div><details className="mt-4 text-sm"><summary className="cursor-pointer text-theme-link">{t("admin.stats.values")}</summary><div className="mt-3 max-h-56 overflow-auto"><table className="w-full text-left"><caption className="sr-only">{t("admin.stats.timeseries")}</caption><thead><tr><th scope="col">{t("ex.table.submittedAt")}</th><th scope="col">{t("admin.stats.applications")}</th></tr></thead><tbody>{points.map(point=><tr key={point.date}><td>{formatDate(point.date)}</td><td>{point.total}</td></tr>)}</tbody></table></div></details></div>
   );
 }
 
@@ -63,7 +63,7 @@ export function AdminDashboard() {
       <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel>
           <div className="p-5">
-            <div className="mb-4 flex items-baseline justify-between"><h2 className="text-base font-semibold text-gray-900">{t("admin.stats.timeseries")}</h2><span className="text-xs text-gray-500">{t("admin.stats.period", { days: data?.period_days ?? 30 })}</span></div>
+            <div className="mb-4 flex items-baseline justify-between"><h2 className="text-base font-semibold text-gray-900">{t("admin.stats.timeseries")}</h2><span className="text-xs text-muted-foreground">{t("admin.stats.period", { days: data?.period_days ?? 30 })}</span></div>
             <TimeSeries points={data?.applications.timeseries ?? []} />
           </div>
         </Panel>

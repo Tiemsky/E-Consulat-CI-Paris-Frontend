@@ -78,12 +78,12 @@ export default function AccountSecurityPage() {
             <span className="bg-theme-icon-bg grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white">{user.name.trim().charAt(0).toLocaleUpperCase("fr-FR")}</span>
             <div className="min-w-0">
               <p className="truncate text-lg font-bold text-gray-800">{user.name}</p>
-              <p className="truncate text-sm text-gray-500">{user.email}</p>
+              <p className="truncate text-sm text-muted-foreground">{user.email}</p>
             </div>
           </section>
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">Modifier le mot de passe</h2>
-            <p className="mb-5 text-sm text-gray-500">Après cette modification, les sessions ouvertes sur vos appareils seront fermées.</p>
+            <p className="mb-5 text-sm text-muted-foreground">Après cette modification, les sessions ouvertes sur vos appareils seront fermées.</p>
             {form}
           </section>
         </div>

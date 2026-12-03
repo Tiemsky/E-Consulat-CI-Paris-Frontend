@@ -79,7 +79,7 @@ export function ApplicationQueue() {
       <Panel>
         <div className="grid gap-3 border-b border-gray-200 px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-500" aria-hidden />
+            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               aria-label={t("staff.queue.search")}
               type="search"
@@ -110,9 +110,9 @@ export function ApplicationQueue() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</h2>
                   <StatusBadge status={application.status} />
-                  {application.speed_type === "premium" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">{t("staff.queue.speed.premium")}</span> : null}
+                  {application.speed_type === "premium" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold uppercase text-amber-800">{t("staff.queue.speed.premium")}</span> : null}
                 </div>
-                <p className="mt-1.5 text-xs text-gray-500">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   {t("common.reference")} {application.key.slice(0, 8).toUpperCase()} · {t("staff.queue.submitted", { date: formatDate(application.submitted_at) })}
                 </p>
               </div>

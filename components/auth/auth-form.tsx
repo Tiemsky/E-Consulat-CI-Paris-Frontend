@@ -53,8 +53,8 @@ export function AuthField({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         className={cn(
-          "h-12 w-full rounded-xl border bg-white px-4 text-sm text-[#23372b] outline-none transition placeholder:text-[#9aa39a] focus-visible:border-[#16824a] focus-visible:ring-4 focus-visible:ring-[#16824a]/12 disabled:cursor-not-allowed disabled:bg-[#f5f6f2]",
-          error ? "border-[#c24135]" : "border-[#dfe5dc]",
+          "h-12 w-full rounded-md border bg-white px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:border-[#16824a] focus-visible:ring-4 focus-visible:ring-[#16824a]/12 disabled:cursor-not-allowed disabled:bg-[#f5f6f2]",
+          error ? "border-[#c24135]" : "border-input",
         )}
       />
       {error ? <p id={errorId} className="text-sm text-[#a33128]" role="alert">{error}</p> : null}
@@ -102,8 +102,8 @@ export function PasswordField({
           aria-invalid={Boolean(error)}
           aria-describedby={[hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") || undefined}
           className={cn(
-            "h-12 w-full rounded-xl border bg-white px-4 pr-12 text-sm text-[#23372b] outline-none transition placeholder:text-[#9aa39a] focus-visible:border-[#16824a] focus-visible:ring-4 focus-visible:ring-[#16824a]/12",
-            error ? "border-[#c24135]" : "border-[#dfe5dc]",
+            "h-12 w-full rounded-md border bg-white px-4 pr-12 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:border-[#16824a] focus-visible:ring-4 focus-visible:ring-[#16824a]/12",
+            error ? "border-[#c24135]" : "border-input",
           )}
         />
         <button
@@ -111,12 +111,12 @@ export function PasswordField({
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-[#68756b] transition hover:text-[#087a43] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#16824a]"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground transition hover:text-[#087a43] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#16824a]"
         >
           {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>
       </div>
-      {hint ? <p id={hintId} className="text-xs leading-5 text-[#7b877d]">{hint}</p> : null}
+      {hint ? <p id={hintId} className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
       {error ? <p id={errorId} className="text-sm text-[#a33128]" role="alert">{error}</p> : null}
     </div>
   );
@@ -172,10 +172,10 @@ export function AsyncButton({
       variant={variant === "primary" ? "default" : "outline"}
       size="lg"
       className={cn(
-        "h-12 w-full rounded-xl px-5 text-sm font-semibold transition focus-visible:ring-4 focus-visible:ring-[#16824a]/20 disabled:cursor-not-allowed disabled:opacity-65",
+        "h-12 w-full rounded-md px-5 text-sm font-semibold transition focus-visible:ring-4 focus-visible:ring-[#16824a]/20 disabled:cursor-not-allowed disabled:opacity-65",
         variant === "primary"
-          ? "bg-[#087a43] text-white shadow-[0_10px_24px_-14px_rgba(8,122,67,.8)] hover:bg-[#06683a]"
-          : "border-[#dfe5dc] bg-white text-[#31523e] hover:bg-[#f5f8f2]",
+          ? "bg-[#087a43] text-white hover:bg-[#06683a]"
+          : "border-input bg-white text-[#31523e] hover:bg-[#f5f8f2]",
       )}
     >
       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
@@ -187,7 +187,7 @@ export function AsyncButton({
 
 export function FormAlert({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-xl border border-[#f0ceca] bg-[#fff4f2] px-4 py-3 text-sm leading-5 text-[#8e2d25]">
+    <div role="alert" className="rounded-md border border-[#f0ceca] bg-[#fff4f2] px-4 py-3 text-sm leading-5 text-[#8e2d25]">
       {children}
     </div>
   );
@@ -195,7 +195,7 @@ export function FormAlert({ children }: { children: React.ReactNode }) {
 
 export function FormSuccess({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" aria-live="polite" className="rounded-xl border border-[#d4e8d5] bg-[#f0f8ef] px-4 py-3 text-sm leading-5 text-[#245b35]">
+    <div role="status" aria-live="polite" className="rounded-md border border-[#d4e8d5] bg-[#f0f8ef] px-4 py-3 text-sm leading-5 text-[#245b35]">
       {children}
     </div>
   );

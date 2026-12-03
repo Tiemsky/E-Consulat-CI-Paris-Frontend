@@ -14,7 +14,7 @@ export function DocumentPreviewPanel({ title, fileName, preview }: { title: stri
   return (
     <div className="mt-3 border-t border-gray-200 pt-3" aria-live="polite" data-testid="document-preview">
       {preview.loading ? (
-        <p className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
+        <p className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
           {t("ex.preview.loading")}
         </p>
@@ -28,7 +28,7 @@ export function DocumentPreviewPanel({ title, fileName, preview }: { title: stri
             <span className="flex min-w-0 items-center gap-2 font-medium text-gray-800">
               <FileText className="size-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{title}</span>
-              {preview.mode ? <span className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-[10px] uppercase text-gray-500">{preview.mode}</span> : null}
+              {preview.mode ? <span className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-xs uppercase text-muted-foreground">{preview.mode}</span> : null}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               <a href={preview.url} download={fileName} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-800 hover:bg-gray-50">

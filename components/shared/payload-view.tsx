@@ -47,7 +47,7 @@ function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {visible.map((field) => (
         <div key={field.field_key} className="min-w-0">
-          <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-gray-500">{fieldLabel(field)}</dt>
+          <dt className="text-xs font-bold uppercase tracking-[.12em] text-muted-foreground">{fieldLabel(field)}</dt>
           <dd className="mt-1 break-words text-sm text-gray-800"><ValueView field={field} value={payload[field.field_key]} /></dd>
         </div>
       ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusPill } from "@/components/shared/ui-kit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -52,19 +53,6 @@ const filters = ["all", "in_progress", "draft", "returned", "completed"] as cons
 
 type FilterKey = (typeof filters)[number];
 
-/** Palette unique des statuts, identique à Express54 (`utils/statusColors.ts`). */
-const statusBadgeClass: Record<ApplicationStatus, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  awaiting_payment: "bg-amber-100 text-amber-800",
-  submitted: "bg-blue-100 text-blue-800",
-  in_review: "bg-orange-100 text-orange-800",
-  approved: "bg-purple-100 text-purple-800",
-  accepted: "bg-cyan-100 text-cyan-800",
-  rejected: "bg-red-100 text-red-800",
-  returned: "bg-yellow-100 text-yellow-800",
-  validated: "bg-green-100 text-green-800",
-};
-
 function responseData<T>(response: ApiEnvelope<T>): T | undefined {
   return response.data;
 }
@@ -93,11 +81,8 @@ function isComplete(status: ApplicationStatus): boolean {
 
 function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
   const { t } = useI18n();
-  return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${statusBadgeClass[status] ?? "bg-gray-100 text-gray-800"}`}>
-      {t(`ex.status.${status}` as never) === `ex.status.${status}` ? status : t(`ex.status.${status}` as never)}
-    </span>
-  );
+  const label = t(`ex.status.${status}` as never);
+  return <StatusPill status={status} label={label === `ex.status.${status}` ? status : label} />;
 }
 
 export function CitizenDashboard() {
@@ -234,16 +219,16 @@ export function CitizenDashboard() {
 
   return (
     <ExpressShell>
-      <div className="relative mb-8 overflow-hidden rounded-2xl shadow-md">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/banner-ci.png" alt={t("ex.home.banner")} className="h-auto w-full" />
-      </div>
+      <section className="workspace-welcome" aria-label={t("shell.workspace")}>
+        <div><p className="design-eyebrow mb-2">{t("shell.workspace")}</p><h2>{t("ex.home.welcome", { name: user?.name ?? "" })}</h2><p>{t("ex.home.guidance")}</p></div>
+        <FileCheck2 className="size-10 text-theme-icon" aria-hidden="true" />
+      </section>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">
+        <h1 className="text-2xl font-medium text-foreground">
           {t("ex.home.applications")} <span className="text-theme-icon">({totalCount})</span>
         </h1>
-        <Link href="/dashboard/services" className="btn-theme inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white shadow-md transition">
+        <Link href="/dashboard/services" className="btn-theme inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white transition">
           <Plus className="size-5" aria-hidden="true" />
           {t("ex.home.newApplication")}
         </Link>
@@ -259,12 +244,12 @@ export function CitizenDashboard() {
       <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 border-b border-gray-200 p-4 sm:p-5">
           <div className="relative sm:ml-auto sm:w-96">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input aria-label={t("ex.common.search")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("ex.common.search")} className="field-input pl-10!" />
           </div>
-          <div className="scrollbar-hidden flex gap-1 overflow-x-auto" role="tablist" aria-label={t("ex.home.applications")}>
+          <div className="scrollbar-hidden flex gap-1 overflow-x-auto" role="group" aria-label={t("ex.home.applications")}>
             {filters.map((item) => (
-              <button key={item} type="button" role="tab" aria-selected={filter === item} onClick={() => setFilter(item)} className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${filter === item ? "btn-theme text-white" : "text-gray-600 hover:bg-gray-100"}`}>
+              <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${filter === item ? "btn-theme text-white" : "text-gray-600 hover:bg-gray-100"}`}>
                 {t(`ex.home.filter_${item}` as const)}
               </button>
             ))}
@@ -273,7 +258,7 @@ export function CitizenDashboard() {
 
         {loading && applications.length === 0 ? (
           <div className="grid min-h-64 place-items-center">
-            <p role="status" className="flex items-center gap-2 text-gray-500"><LoaderCircle className="size-5 animate-spin text-theme-icon" />{t("ex.common.loading")}</p>
+            <p role="status" className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="size-5 animate-spin text-theme-icon" />{t("ex.common.loading")}</p>
           </div>
         ) : null}
 
@@ -288,8 +273,8 @@ export function CitizenDashboard() {
 
         {filteredApplications.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <table className="w-full text-left text-sm"><caption className="sr-only">{t("ex.home.applications")}</caption>
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.number")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.reference")}</th>
@@ -306,7 +291,7 @@ export function CitizenDashboard() {
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
-                      <td className="px-4 py-3 text-gray-500">{(currentPage - 1) * 15 + index + 1}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{(currentPage - 1) * 15 + index + 1}</td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-700">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
                       <td className="px-4 py-3 font-medium text-gray-800">{names.service}</td>
                       <td className="px-4 py-3 text-gray-600">{names.subService}</td>
@@ -334,7 +319,7 @@ export function CitizenDashboard() {
 
         {lastPage > 1 ? (
           <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-gray-500">Page {currentPage} / {lastPage} · {totalCount}</p>
+            <p className="text-xs text-muted-foreground">Page {currentPage} / {lastPage} · {totalCount}</p>
             <div className="flex gap-2">
               <button type="button" disabled={loading || currentPage <= 1} onClick={() => void loadDashboard(currentPage - 1)} className="rounded-lg border-2 border-gray-300 px-3 py-1.5 text-xs font-medium disabled:opacity-50">{t("ex.form.previous")}</button>
               <button type="button" disabled={loading || currentPage >= lastPage} onClick={() => void loadDashboard(currentPage + 1)} className="rounded-lg border-2 border-gray-300 px-3 py-1.5 text-xs font-medium disabled:opacity-50">{t("ex.form.next")}</button>
@@ -366,7 +351,7 @@ export function CitizenDashboard() {
             <div className="mt-4 rounded-lg border border-gray-200 p-3">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-gray-700">{t("ex.appointment.bookNow")}</p>
-                <button type="button" onClick={() => { setAppointmentApplicationKey(null); setAvailableSlots([]); setAppointmentError(""); }} className="text-xs font-medium text-gray-500 hover:text-gray-800">{t("common.close")}</button>
+                <button type="button" onClick={() => { setAppointmentApplicationKey(null); setAvailableSlots([]); setAppointmentError(""); }} className="text-xs font-medium text-muted-foreground hover:text-gray-800">{t("common.close")}</button>
               </div>
               {appointmentError ? <p role="alert" className="mt-2 text-xs text-red-600">{appointmentError}</p> : null}
               <div className="mt-2 space-y-2">

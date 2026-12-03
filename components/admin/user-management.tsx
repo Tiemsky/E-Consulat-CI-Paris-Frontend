@@ -92,8 +92,8 @@ export function UserManagement() {
                 <li key={account.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-gray-900">{account.name}</p>
-                    <p className="truncate text-xs text-gray-500">{account.email}</p>
-                    <p className="mt-1 text-[11px] text-gray-500">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")} · {account.is_active ? t("admin.users.active") : t("admin.users.suspended")}</p>
+                    <p className="truncate text-xs text-muted-foreground">{account.email}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")} · {account.is_active ? t("admin.users.active") : t("admin.users.suspended")}</p>
                   </div>
                   <select
                     aria-label={`${t("admin.users.role")} — ${account.name}`}

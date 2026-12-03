@@ -35,6 +35,7 @@ import { extensionFor } from "@/lib/document-preview";
 import { authRequest } from "@/lib/auth-api";
 import { ApplicationTracking } from "./application-tracking";
 import { ApplicationPayment } from "./application-payment";
+import { Modal } from "@/components/shared/modal";
 import { JourneyShell } from "./journey-shell";
 import type { Configuration } from "./service-catalog";
 type Payload = Record<string, unknown>;
@@ -439,7 +440,7 @@ export function ApplicationJourney({
     const cell = spanClass(field.column_span ?? defaultSpan);
     const asterisk = required ? <span className="ml-1 text-red-500">*</span> : null;
     const help = field.description_fr ? (
-      <p className="mt-1 text-xs text-gray-400">{field.description_fr}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{field.description_fr}</p>
     ) : null;
     if (field.type === "display")
       return (
@@ -558,7 +559,7 @@ export function ApplicationJourney({
               disabled={pending || !editable}
               type="file"
               accept="application/pdf,image/png,image/jpeg"
-              className="w-full cursor-pointer text-sm text-gray-500 transition-all file:mr-4 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
+              className="w-full cursor-pointer text-sm text-muted-foreground transition-all file:mr-4 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
@@ -591,7 +592,7 @@ export function ApplicationJourney({
               {preview.activeKey === d.key ? <DocumentPreviewPanel title={label} fileName={`${label}.${extensionFor(d.mime_type ?? "")}`} preview={preview} /> : null}
               </div>
             ))}
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               PDF, PNG, JPEG
               {PHOTO_KEY_RE.test(key) ? <span className="text-theme-icon"> · {t("ex.photo.required")}</span> : null}
             </p>
@@ -676,14 +677,14 @@ export function ApplicationJourney({
           </p>
         ) : null}
         {!app ? (
-          <p role="status" className="flex items-center justify-center gap-2 py-16 text-gray-500">
+          <p role="status" className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <LoaderCircle className="size-5 animate-spin text-theme-icon" aria-hidden="true" />
             {t("ex.common.loading")}
           </p>
         ) : (
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
-            <div className="border-theme mb-8 border-b-2 pb-6 text-center">
-              <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+          <div className="rounded-lg border border-border bg-white p-5 sm:p-8">
+            <div className="mb-8 border-b border-border pb-6">
+              <h1 className="text-3xl font-medium tracking-tight text-foreground">{title}</h1>
               <p className="mt-2 text-sm text-gray-600">
                 {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · {statusLabel(app.status)}
               </p>
@@ -714,22 +715,16 @@ export function ApplicationJourney({
               </div>
             ) : null}
 
-            <ol className="relative mb-10 flex items-start justify-between" aria-label="Étapes">
-              <span className="absolute left-12 right-12 top-6 h-0.5 bg-gray-200" aria-hidden="true" />
-              {steps.map((s, i) => {
-                const Icon = stepIcon(s);
-                return (
-                  <li key={s.slug} aria-current={step === i ? "step" : undefined} className="relative z-10 flex flex-1 flex-col items-center gap-2">
-                    <span className={`grid size-12 place-items-center rounded-full border-4 border-white text-white shadow-md transition-all duration-300 ${i === step ? "step-active scale-110" : i < step ? "bg-green-500" : "bg-gray-300"}`}>
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="max-w-24 text-center text-xs font-medium text-gray-600">{stepTitle(s)}</span>
-                  </li>
-                );
-              })}
+            <ol className="journey-progress" aria-label="Étapes">
+              {steps.map((s, i) => (
+                <li key={s.slug} aria-current={step === i ? "step" : undefined} data-complete={i < step}>
+                  <span className="journey-step-number" aria-hidden="true">{i < step ? <Check className="size-4" /> : i + 1}</span>
+                  <span>{stepTitle(s)}</span>
+                </li>
+              ))}
             </ol>
 
-            <h2 className="border-theme mb-5 flex items-center gap-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">
+            <h2 className="mb-5 flex items-center gap-3 text-xl font-medium text-foreground">
               {(() => {
                 const Icon = stepIcon(current);
                 return <Icon className="text-theme-icon size-6" aria-hidden="true" />;
@@ -855,7 +850,7 @@ export function ApplicationJourney({
                       ) : null}
                     </div>
                   ) : null}
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Relisez les informations et vérifiez les justificatifs dans chaque étape. Le consulat contrôlera votre dossier après son dépôt.
                   </p>
                   {app.external_payment ? (
@@ -868,7 +863,7 @@ export function ApplicationJourney({
                       <CreditCard className="text-theme-icon size-6 shrink-0" aria-hidden="true" />
                       <span className="text-sm font-semibold text-gray-800">
                         {t("ex.payment.external", { provider: app.external_payment.provider })}
-                        <span className="block text-xs font-normal text-gray-500">{t("ex.payment.externalHelp")}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{t("ex.payment.externalHelp")}</span>
                       </span>
                     </a>
                   ) : null}
@@ -898,7 +893,7 @@ export function ApplicationJourney({
               </button>
 
               <div className="flex flex-col items-center gap-2">
-                <span className="text-sm text-gray-500">
+                <span className="text-sm text-muted-foreground">
                   {t("ex.form.step")} {step + 1} {t("ex.form.of")} {total}
                 </span>
                 {editable ? (
@@ -912,7 +907,7 @@ export function ApplicationJourney({
                       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
                       {t("ex.form.saveDraft")}
                     </button>
-                    <span className="text-center text-[11px] text-gray-400">{t("ex.form.draftPurgeNotice")}</span>
+                    <span className="text-center text-xs text-muted-foreground">{t("ex.form.draftPurgeNotice")}</span>
                   </>
                 ) : null}
               </div>
@@ -966,14 +961,14 @@ export function ApplicationJourney({
           />
         ) : null}
         {paymentOpen && app && editable ? (
-          <div role="dialog" aria-modal="true" aria-label={t("ex.payment.title")} className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/50 p-4">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+          <Modal label={t("ex.payment.title")} onClose={() => setPaymentOpen(false)}>
+            <div>
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-bold text-gray-800">{t("ex.payment.title")}</h3>
-                  <p className="text-sm text-gray-500">{t("ex.payment.description")}</p>
+                  <p className="text-sm text-muted-foreground">{t("ex.payment.description")}</p>
                 </div>
-                <button type="button" aria-label={t("common.close")} onClick={() => setPaymentOpen(false)} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100">
+                <button type="button" aria-label={t("common.close")} onClick={() => setPaymentOpen(false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-gray-100">
                   <X className="size-5" />
                 </button>
               </div>
@@ -991,7 +986,7 @@ export function ApplicationJourney({
                 }}
               />
             </div>
-          </div>
+          </Modal>
         ) : null}
       </div>
       {app && !editable && app.status !== "awaiting_payment" ? (
@@ -1075,10 +1070,10 @@ function OptionCards({
               <span className="flex items-center gap-2">
                 <span className="font-medium text-gray-800">{option.label}</span>
                 {option.badge ? (
-                  <span className="bg-theme-tint text-theme-icon rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">{option.badge}</span>
+                  <span className="bg-theme-tint text-theme-icon rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">{option.badge}</span>
                 ) : null}
               </span>
-              {option.help ? <span className="mt-0.5 block text-sm text-gray-500">{option.help}</span> : null}
+              {option.help ? <span className="mt-0.5 block text-sm text-muted-foreground">{option.help}</span> : null}
             </span>
           </label>
         );

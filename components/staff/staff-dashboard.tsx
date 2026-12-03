@@ -51,7 +51,7 @@ export function StaffDashboard() {
               <Link href={`/staff/applications/${application.key}`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-gray-50">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</p>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {t("common.reference")} {application.key.slice(0, 8).toUpperCase()} · {t("staff.queue.submitted", { date: formatDate(application.submitted_at) })}
                   </p>
                 </div>

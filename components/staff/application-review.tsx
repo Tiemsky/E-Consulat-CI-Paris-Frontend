@@ -159,7 +159,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
             <Panel>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.15em] text-gray-500">{t("staff.review.applicant")}</p>
+                  <p className="text-xs font-bold uppercase tracking-[.15em] text-muted-foreground">{t("staff.review.applicant")}</p>
                   <h1 className="mt-1 text-xl font-semibold tracking-[-.03em] text-gray-900">{serviceLabel(current.service_configuration_key)}</h1>
                   <p className="mt-1 font-mono text-xs text-gray-600">{current.key}</p>
                 </div>
@@ -182,7 +182,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
                         <div className="flex items-center gap-3">
                           <FileText className="size-4 shrink-0 text-green-800" aria-hidden />
                           <span className="min-w-0 flex-1 truncate text-sm text-gray-800">{label}</span>
-                          <span className="text-xs text-gray-500">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
+                          <span className="text-xs text-muted-foreground">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
                           <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => (open ? preview.close() : void preview.show(document))}>
                             <Eye className="size-3.5" />{t("ex.preview.open")}
                           </Button>
@@ -204,7 +204,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
                 <ol className="space-y-4 px-5 py-5">
                   {(timeline.data ?? []).map((entry) => (
                     <li key={`${entry.created_at}-${entry.to_status}`} className="border-l-2 border-gray-200 pl-4">
-                      <p className="flex flex-wrap items-center gap-2 text-sm text-gray-800"><StatusBadge status={entry.to_status} />{entry.actor_role ? <span className="text-xs font-medium text-gray-600">{t(`shell.role.${entry.actor_role}` as MessageKey)}</span> : null}<span className="text-xs text-gray-500">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-gray-800"><StatusBadge status={entry.to_status} />{entry.actor_role ? <span className="text-xs font-medium text-gray-600">{t(`shell.role.${entry.actor_role}` as MessageKey)}</span> : null}<span className="text-xs text-muted-foreground">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
                       {entry.reason ? <p className="mt-1.5 text-sm text-gray-600">{entry.reason}</p> : null}
                     </li>
                   ))}
@@ -263,7 +263,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
                       </Button>
                     )}
                   </>
-                ) : <p className="text-sm text-gray-500">{t("staff.review.appointment.none")}</p>}
+                ) : <p className="text-sm text-muted-foreground">{t("staff.review.appointment.none")}</p>}
                 <Button type="button" variant="outline" size="sm" disabled={pendingAction !== null} onClick={() => void openReceipt()}>
                   {pendingAction === "receipt" ? <LoaderCircle className="size-3.5 animate-spin" /> : <Receipt className="size-3.5" />}{t("staff.review.receipt")}
                 </Button>
@@ -273,11 +273,11 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
             <Panel>
               <div className="space-y-3 p-5">
                 <h2 className="text-base font-semibold text-gray-900">{t("staff.documents.title")}</h2>
-                {(issued.data ?? []).length === 0 ? <p className="text-sm text-gray-500">{t("staff.documents.none")}</p> : (
+                {(issued.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("staff.documents.none")}</p> : (
                   <ul className="space-y-2">
                     {(issued.data ?? []).map((document) => (
                       <li key={document.key} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm">
-                        <span className="min-w-0"><span className="block truncate font-medium text-gray-800">{document.type}</span><span className="block truncate text-xs text-gray-500">{document.reference}</span></span>
+                        <span className="min-w-0"><span className="block truncate font-medium text-gray-800">{document.type}</span><span className="block truncate text-xs text-muted-foreground">{document.reference}</span></span>
                         <Button type="button" variant="ghost" size="icon" aria-label={t("staff.review.document.download")} disabled={pendingAction !== null} onClick={() => void openIssued(document)}><Download className="size-4" /></Button>
                       </li>
                     ))}

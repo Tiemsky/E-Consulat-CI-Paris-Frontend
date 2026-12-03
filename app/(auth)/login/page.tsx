@@ -43,7 +43,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       eyebrow="Espace usager"
-      title="Heureux de vous revoir"
+      title="Connectez-vous à votre espace"
       description="Connectez-vous pour retrouver et suivre vos démarches consulaires."
       footer={<>Vous n’avez pas encore de compte ? <Link href="/register" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Créer mon espace</Link></>}
     >

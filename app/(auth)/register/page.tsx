@@ -55,7 +55,7 @@ export default function RegisterPage() {
         <AuthField label="Adresse e-mail" name="email" type="email" autoComplete="email" value={email} onChange={setEmail} error={firstFieldError(error, "email")} />
         <PasswordField label="Mot de passe" name="password" autoComplete="new-password" value={password} onChange={setPassword} error={firstFieldError(error, "password")} minLength={10} hint="10 caractères minimum. Choisissez un mot de passe que vous n’utilisez pas ailleurs." />
         <PasswordField label="Confirmer le mot de passe" name="password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} error={firstFieldError(error, "password_confirmation")} minLength={10} />
-        <p className="text-xs leading-5 text-[#7b877d]">En créant votre compte, vous pourrez préparer et suivre les demandes proposées par le Consulat.</p>
+        <p className="text-xs leading-5 text-muted-foreground">En créant votre compte, vous pourrez préparer et suivre les demandes proposées par le Consulat.</p>
         <AsyncButton pending={pending} pendingLabel="Création du compte…">Créer mon espace</AsyncButton>
       </form>
     </AuthShell>

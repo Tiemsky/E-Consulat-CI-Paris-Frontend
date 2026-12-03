@@ -156,7 +156,7 @@ export function ApplicationPayment({
         </p>
       ) : null}
       <div ref={mount} className={ready ? "rounded-xl border-2 border-gray-300 bg-white p-4" : ""} />
-      <p className="text-[11px] text-gray-400">Paiement sécurisé par Stripe. Vos données bancaires ne transitent jamais par nos serveurs.</p>
+      <p className="text-xs text-muted-foreground">Paiement sécurisé par Stripe. Vos données bancaires ne transitent jamais par nos serveurs.</p>
       <AsyncButton type="button" pending={pending} onClick={() => void (ready ? pay() : prepare())}>
         {ready ? "Payer et confirmer" : resume ? "Reprendre le paiement" : "Préparer le paiement"}
       </AsyncButton>

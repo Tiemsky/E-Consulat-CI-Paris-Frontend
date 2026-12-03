@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { BadgeCheck, CheckCheck, CircleAlert, CircleX, CreditCard, Hourglass, LoaderCircle, PencilLine, Send, ShieldCheck, Undo2, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,37 +8,50 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 const statusTones: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  awaiting_payment: "bg-amber-100 text-amber-800",
-  submitted: "bg-blue-100 text-blue-800",
-  in_review: "bg-orange-100 text-orange-800",
-  returned: "bg-yellow-100 text-yellow-800",
-  approved: "bg-purple-100 text-purple-800",
-  rejected: "bg-red-100 text-red-800",
-  accepted: "bg-cyan-100 text-cyan-800",
-  validated: "bg-green-100 text-green-800",
+  draft: "border-slate-300 bg-slate-100 text-slate-800",
+  awaiting_payment: "border-amber-300 bg-amber-50 text-amber-900",
+  submitted: "border-blue-300 bg-blue-50 text-blue-900",
+  in_review: "border-orange-300 bg-orange-50 text-orange-900",
+  returned: "border-yellow-400 bg-yellow-50 text-yellow-900",
+  approved: "border-purple-300 bg-purple-50 text-purple-900",
+  rejected: "border-red-300 bg-red-50 text-red-900",
+  accepted: "border-cyan-300 bg-cyan-50 text-cyan-900",
+  validated: "border-green-300 bg-green-50 text-green-900",
 };
+
+const statusIcons: Record<string, LucideIcon> = {
+  draft: PencilLine,
+  awaiting_payment: CreditCard,
+  submitted: Send,
+  in_review: Hourglass,
+  returned: Undo2,
+  approved: BadgeCheck,
+  rejected: CircleX,
+  accepted: CheckCheck,
+  validated: ShieldCheck,
+};
+
+export function StatusPill({ status, label }: { status: string; label: string }) {
+  const Icon = statusIcons[status] ?? statusIcons.draft;
+  return (
+    <Badge variant="outline" className={`h-7 gap-1.5 rounded-full px-2.5 text-sm font-semibold ${statusTones[status] ?? statusTones.draft}`}>
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {label}
+    </Badge>
+  );
+}
 
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useI18n();
-  const known = status in statusTones;
-  return (
-    <Badge variant="outline" className={`h-6 rounded-full border-transparent px-2.5 font-semibold ${statusTones[status] ?? statusTones.draft}`}>
-      {known ? t(`status.${status}` as MessageKey) : status}
-    </Badge>
-  );
+  return <StatusPill status={status} label={status in statusTones ? t(`status.${status}` as MessageKey) : status} />;
 }
 
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: React.ReactNode }) {
   return (
     <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        {eyebrow ? <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{eyebrow}</p> : null}
-        <h1 className="text-theme-gradient mt-1 text-3xl font-bold">{title}</h1>
-        <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
-          <span className="bg-theme-bar h-1 w-16 rounded-full" />
-          <span className="bg-theme-bar-secondary h-1 w-6 rounded-full" />
-        </div>
+        {eyebrow ? <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{eyebrow}</p> : null}
+        <h1 className="mt-1 text-3xl font-medium tracking-tight text-foreground">{title}</h1>
         {description ? <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600">{description}</p> : null}
       </div>
       {action}
@@ -54,11 +67,11 @@ const statTones = {
 
 export function StatCard({ label, value, icon, tone = "green", loading = false }: { label: string; value: number | string; icon: React.ReactNode; tone?: keyof typeof statTones; loading?: boolean }) {
   return (
-    <Card className="rounded-xl border-0 bg-white shadow-sm ring-1 ring-gray-200 transition hover:shadow-md">
+    <Card className="rounded-lg border border-border bg-white shadow-none">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-gray-500">{label}</p>
+            <p className="text-xs font-semibold text-muted-foreground">{label}</p>
             <p className="mt-2 text-3xl leading-none font-bold text-gray-900">{loading ? "—" : value}</p>
           </div>
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${statTones[tone]}`}>{icon}</span>
@@ -70,7 +83,7 @@ export function StatCard({ label, value, icon, tone = "green", loading = false }
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <Card className={`rounded-xl border-0 bg-white shadow-sm ring-1 ring-gray-200 ${className}`}>
+    <Card className={`rounded-lg border border-border bg-white shadow-none ${className}`}>
       <CardContent className="p-0">{children}</CardContent>
     </Card>
   );
@@ -89,7 +102,7 @@ export function LoadingBlock() {
 }
 
 export function EmptyBlock({ message }: { message: string }) {
-  return <p className="grid min-h-40 place-items-center px-4 text-center text-sm text-gray-500">{message}</p>;
+  return <p className="grid min-h-40 place-items-center px-4 text-center text-sm text-muted-foreground">{message}</p>;
 }
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -113,7 +126,7 @@ export function Pagination({ page, lastPage, onChange }: { page: number; lastPag
   if (lastPage <= 1) return null;
   return (
     <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-3.5 sm:px-5">
-      <p className="text-xs text-gray-500">{t("common.page", { page, last: lastPage })}</p>
+      <p className="text-xs text-muted-foreground">{t("common.page", { page, last: lastPage })}</p>
       <div className="flex gap-2">
         <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t("common.previous")}</Button>
         <Button type="button" variant="outline" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>{t("common.next")}</Button>
@@ -123,7 +136,7 @@ export function Pagination({ page, lastPage, onChange }: { page: number; lastPag
 }
 
 export const inputClass =
-  "h-11 w-full rounded-lg border-2 border-gray-300 bg-white px-3.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-(--theme-primary) focus:ring-4 focus:ring-(--theme-primary)/20";
+  "h-12 w-full rounded-md border border-input bg-white px-3.5 text-sm outline-none transition placeholder:text-muted-foreground focus:border-(--theme-primary) focus:ring-4 focus:ring-(--theme-primary)/20";
 
 export function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (

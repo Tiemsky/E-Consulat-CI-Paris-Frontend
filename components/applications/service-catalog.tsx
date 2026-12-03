@@ -191,7 +191,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           {backLabel}
         </Link>
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             aria-label={t("ex.common.search")}
             placeholder={t("ex.common.search")}
@@ -203,32 +203,28 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
       </div>
       {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {loading || !user ? (
-        <p role="status" className="flex items-center justify-center gap-2 py-16 text-gray-500">
+        <p role="status" className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
           <LoaderCircle className="size-5 animate-spin text-theme-icon" />
           {t("ex.common.loading")}
         </p>
       ) : (
         <>
           {!entries.length && !error && (
-            <p className="py-16 text-center text-gray-500">{invalid ? t("ex.service.notFound") : t("ex.service.noCatalog")}</p>
+            <p className="py-16 text-center text-muted-foreground">{invalid ? t("ex.service.notFound") : t("ex.service.noCatalog")}</p>
           )}
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {entries.map((item, index) => {
+          <div className="procedure-grid">
+            {entries.map((item) => {
               const config = item.configuration;
               const active = config?.status === "active";
               const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;
-              const cardClass = "card-animate group relative flex h-full flex-col items-center rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-theme-hover hover:shadow-xl";
+              const cardClass = "procedure-choice group";
               const content = (
                 <>
-                  <span className="relative mb-5 mt-2 grid size-16 place-items-center">
-                    <span className="bg-theme-glow absolute inset-0 rotate-45 rounded-xl blur-md transition group-hover:blur-lg" aria-hidden="true" />
-                    <span className="bg-theme-icon-bg absolute inset-0 rotate-45 rounded-xl shadow-md" aria-hidden="true" />
-                    <FileText className="relative size-7 text-white" aria-hidden="true" />
-                  </span>
-                  <h2 className="text-lg font-bold text-gray-800">{item.label}</h2>
-                  {item.detail ? <p className="mt-1 text-sm text-gray-500">{item.detail}</p> : null}
-                  <span className="mt-auto flex items-center gap-2 pt-5 text-sm font-semibold text-theme-link">
+                  <span className="procedure-choice-icon"><FileText className="size-6" aria-hidden="true" /></span><div className="min-w-0 flex-1">
+                  <h2 className="text-foreground">{item.label}</h2>
+                  {item.detail ? <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p> : null}
+                  <span className="procedure-choice-action">
                     {item.href ? (
                       <>{t("ex.service.viewDetails")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : external ? (
@@ -236,16 +232,15 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
                     ) : available ? (
                       <>{pending === config.key ? <LoaderCircle className="size-4 animate-spin" /> : null}{t("ex.service.start")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : (
-                      <span className="text-gray-400">{config?.status === "suspended" ? t("ex.service.suspended") : t("ex.service.formUnavailable")}</span>
+                      <span className="text-muted-foreground">{config?.status === "suspended" ? t("ex.service.suspended") : t("ex.service.formUnavailable")}</span>
                     )}
-                  </span>
+                  </span></div>
                 </>
               );
-              const style = { animationDelay: `${Math.min(index, 12) * 60}ms` };
-              if (item.href) return <Link key={item.key} href={item.href} className={cardClass} style={style}>{content}</Link>;
-              if (external) return <a key={item.key} href={external} target="_blank" rel="noopener noreferrer" className={cardClass} style={style}>{content}</a>;
-              if (available) return <button key={item.key} type="button" disabled={!!pending} onClick={() => void start(config)} className={cardClass} style={style}>{content}</button>;
-              return <div key={item.key} className={`${cardClass} opacity-60`} style={style}>{content}</div>;
+              if (item.href) return <Link key={item.key} href={item.href} className={cardClass}>{content}</Link>;
+              if (external) return <a key={item.key} href={external} target="_blank" rel="noopener noreferrer" className={cardClass}>{content}</a>;
+              if (available) return <button key={item.key} type="button" disabled={!!pending} onClick={() => void start(config)} className={cardClass}>{content}</button>;
+              return <div key={item.key} className={`${cardClass} bg-muted`}>{content}</div>;
             })}
           </div>
         </>
