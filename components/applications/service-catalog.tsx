@@ -70,6 +70,8 @@ function choices(
     return services.map((item) => {
       const href = `${root}/${item.key}`;
       const groups = subServices(item);
+      if (item.configurations.length === 1)
+        return branch(item.key, item.name_fr, item.configurations, href);
       return groups.size
         ? {
             key: item.key,
