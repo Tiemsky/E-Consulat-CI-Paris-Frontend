@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ArrowRight, CalendarClock, Search } from "lucide-react";
+import { ArrowRight, CalendarClock, Clock, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { EmptyBlock, ErrorBanner, LoadingBlock, PageHeader, Pagination, Panel, StatusBadge, inputClass } from "@/components/shared/ui-kit";
 import { useApiResource } from "@/hooks/use-api-resource";
@@ -27,6 +27,11 @@ const actionByStatus: Record<string, MessageKey> = {
   approved: "staff.action.accept",
   accepted: "staff.action.validate",
 };
+/**
+ * Repère visuel seulement : au-delà de ce nombre de jours depuis le dépôt, l'ancienneté est mise en avant.
+ * Ce n'est pas un délai de service réglementaire ; le consulat peut le fixer autrement.
+ */
+const AGED_CASE_DISPLAY_DAYS = 7;
 const allStatuses = ["submitted", "in_review", "approved", "accepted", "validated", "returned", "rejected"];
 
 export function ApplicationQueue() {
@@ -85,7 +90,7 @@ export function ApplicationQueue() {
       ) : null}
 
       <Panel>
-        <div className="grid gap-3 border-b border-gray-200 px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
+        <div className="grid items-end gap-3 border-b border-gray-200 px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
@@ -97,17 +102,24 @@ export function ApplicationQueue() {
               className={`${inputClass} pl-10`}
             />
           </div>
-          <select aria-label={t("admin.users.status")} value={status} onChange={(event) => changeFilter(() => setStatus(event.target.value))} className={`${inputClass} sm:w-48`}>
-            <option value="">{t("common.all")}</option>
-            {queueStatuses.map((item) => <option key={item} value={item}>{t(`status.${item}` as MessageKey)}</option>)}
-          </select>
-          <select aria-label={t("staff.queue.speed")} value={speed} onChange={(event) => changeFilter(() => setSpeed(event.target.value))} className={`${inputClass} sm:w-40`}>
-            <option value="">{t("common.all")}</option>
-            <option value="normal">{t("staff.queue.speed.normal")}</option>
-            <option value="premium">{t("staff.queue.speed.premium")}</option>
-          </select>
+          <label className="grid gap-1 text-sm font-semibold text-gray-700 sm:w-48">
+            {t("admin.users.status")}
+            <select value={status} onChange={(event) => changeFilter(() => setStatus(event.target.value))} className={`${inputClass} font-normal`}>
+              <option value="">{t("common.all")}</option>
+              {queueStatuses.map((item) => <option key={item} value={item}>{t(`status.${item}` as MessageKey)}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-semibold text-gray-700 sm:w-40">
+            {t("staff.queue.speed")}
+            <select value={speed} onChange={(event) => changeFilter(() => setSpeed(event.target.value))} className={`${inputClass} font-normal`}>
+              <option value="">{t("common.all")}</option>
+              <option value="normal">{t("staff.queue.speed.normal")}</option>
+              <option value="premium">{t("staff.queue.speed.premium")}</option>
+            </select>
+          </label>
         </div>
 
+        {meta ? <p className="border-b border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 sm:px-5" aria-live="polite">{t("staff.queue.total", { count: meta.total ?? applications.length })}</p> : null}
         {loading && applications.length === 0 ? <LoadingBlock /> : null}
         {!loading && !error && applications.length === 0 ? <EmptyBlock message={t(queue === "todo" && !status && !debouncedSearch && !speed ? "staff.queues.todo.empty" : "staff.queue.empty")} /> : null}
 
@@ -126,7 +138,7 @@ export function ApplicationQueue() {
                   </div>
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                     <span className="font-mono">{application.key.slice(0, 8).toUpperCase()}</span>
-                    {days === null ? null : <span>{days === 0 ? t("staff.queue.age.today") : t("staff.queue.age.days", { count: days })}</span>}
+                    {days === null ? null : <span className={days >= AGED_CASE_DISPLAY_DAYS ? "inline-flex items-center gap-1.5 font-semibold text-amber-900" : undefined}>{days >= AGED_CASE_DISPLAY_DAYS ? <Clock className="size-4" aria-hidden /> : null}{days === 0 ? t("staff.queue.age.today") : t("staff.queue.age.days", { count: days })}</span>}
                     {application.appointment?.appointment_at ? <span className="inline-flex items-center gap-1.5"><CalendarClock className="size-4" aria-hidden />{t("staff.queue.appointment", { date: formatDate(application.appointment.appointment_at) })}</span> : null}
                   </p>
                 </div>
