@@ -51,6 +51,7 @@ export function ApplicationQueue() {
 
   const query = new URLSearchParams({ page: String(page) });
   query.set("status", status || queueStatuses.join(","));
+  if (queue === "todo") query.set("sort", "oldest");
   if (speed) query.set("speed_type", speed);
   if (debouncedSearch) query.set("search", debouncedSearch);
 
@@ -119,7 +120,7 @@ export function ApplicationQueue() {
           </label>
         </div>
 
-        {meta ? <p className="border-b border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 sm:px-5" aria-live="polite">{t("staff.queue.total", { count: meta.total ?? applications.length })}</p> : null}
+        {meta ? <p className="border-b border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 sm:px-5" aria-live="polite">{t("staff.queue.total", { count: meta.total ?? applications.length })}{queue === "todo" ? <span className="font-normal text-muted-foreground"> · {t("staff.queue.oldest-first")}</span> : null}</p> : null}
         {loading && applications.length === 0 ? <LoadingBlock /> : null}
         {!loading && !error && applications.length === 0 ? <EmptyBlock message={t(queue === "todo" && !status && !debouncedSearch && !speed ? "staff.queues.todo.empty" : "staff.queue.empty")} /> : null}
 
@@ -132,7 +133,7 @@ export function ApplicationQueue() {
               <li key={application.key} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:px-5">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate font-sans text-base font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</h2>
+                    <h2 className="truncate font-sans text-base font-semibold text-gray-900"><Link href={`/staff/applications/${application.key}`} className="hover:underline">{serviceLabel(application.service_configuration_key)}</Link></h2>
                     <StatusBadge status={application.status} />
                     {application.speed_type === "premium" ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-sm font-semibold text-amber-900">{t("staff.queue.speed.premium")}</span> : null}
                   </div>
@@ -142,7 +143,7 @@ export function ApplicationQueue() {
                     {application.appointment?.appointment_at ? <span className="inline-flex items-center gap-1.5"><CalendarClock className="size-4" aria-hidden />{t("staff.queue.appointment", { date: formatDate(application.appointment.appointment_at) })}</span> : null}
                   </p>
                 </div>
-                <Link href={`/staff/applications/${application.key}`} className={`inline-flex h-10 items-center gap-1.5 self-start rounded-lg px-4 text-sm font-semibold transition sm:self-center ${waitingForRole ? "bg-(--theme-primary) text-white hover:bg-green-900" : "border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>
+                <Link href={`/staff/applications/${application.key}`} className={`inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg border px-4 text-sm font-semibold transition sm:self-center ${waitingForRole ? "border-(--theme-primary) bg-white text-(--theme-primary) hover:bg-[#edf2ee]" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>
                   {t(actionKey)}<ArrowRight className="size-4" aria-hidden />
                 </Link>
               </li>

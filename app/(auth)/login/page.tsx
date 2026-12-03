@@ -42,9 +42,8 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Espace usager"
-      title="Connectez-vous à votre espace"
-      description="Connectez-vous pour retrouver et suivre vos démarches consulaires."
+      eyebrow="Mon espace"
+      title="Connexion"
       footer={<>Vous n’avez pas encore de compte ? <Link href="/register" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Créer mon espace</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
