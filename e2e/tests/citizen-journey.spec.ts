@@ -178,6 +178,19 @@ test("prestation gratuite : dépôt direct, puis l'agent visualise les pièces",
   await agent.screenshot({ path: path.join(__dirname, "..", "test-results", "17-apercu-agent.png"), fullPage: true });
   await agent.getByRole("button", { name: "Fermer l'aperçu" }).click();
   await expect(agent.getByTestId("document-preview")).toHaveCount(0);
+
+  // Prise en charge par l'agent : la chronologie du citoyen compte deux événements, le plus récent en tête.
+  await agent.getByRole("button", { name: "Prendre en instruction" }).click();
+  await expect(agent.getByText("Décision enregistrée.")).toBeVisible();
+  await page.reload();
+  const timeline = page.getByRole("region", { name: "Suivi du dossier" }).getByRole("listitem");
+  await expect(timeline).toHaveCount(2);
+  await expect(timeline.nth(0)).toContainText("En instruction");
+  await expect(timeline.nth(0)).toContainText("Étape actuelle");
+  await expect(timeline.nth(0)).toContainText("par agent");
+  await expect(timeline.nth(1)).toContainText("Déposé");
+  await expect(timeline.nth(1)).not.toContainText("Étape actuelle");
+  await shot(page, "18-chronologie-deux-evenements");
   await agentContext.close();
 });
 
