@@ -154,6 +154,14 @@ test("prestation gratuite : dépôt direct, puis l'agent visualise les pièces",
   await page.getByRole("button", { name: "Soumettre" }).click();
   await expect(page.getByText(/Votre dossier a été déposé/)).toBeVisible();
 
+  // Chronologie du dossier : l'événement de dépôt est l'étape actuelle.
+  const tracking = page.getByRole("region", { name: "Suivi du dossier" });
+  await expect(tracking).toBeVisible();
+  await expect(tracking.getByText("Étape actuelle")).toBeVisible();
+  await expect(tracking.getByRole("listitem").first()).toContainText("Déposé");
+  await expect(tracking.getByRole("listitem").first().locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+  await shot(page, "15-chronologie");
+
   // Côté agent : la même pièce s'affiche dans la revue du dossier, avec le libellé du champ.
   const applicationKey = /applications\/([0-9A-Za-z]+)/.exec(page.url())?.[1];
   expect(applicationKey).toBeTruthy();
@@ -236,4 +244,34 @@ test("photo d'identité : recadrage avant l'envoi (JPEG)", async ({ page }) => {
   await expect(saved(page)).toHaveCount(1);
   expect(uploadedBody).toContain("image/jpeg");
   expect(uploadedBody).toContain("portrait.jpg");
+});
+
+test("date : saisie au format jj/mm/aaaa, date inexistante refusée, valeur conservée", async ({ page }) => {
+  await waitForApiQuota(page);
+  await page.goto("/dashboard/services");
+  await page.getByRole("link", { name: /État civil/ }).click();
+  await page.getByRole("button", { name: /Transcription d.acte de naissance/ }).click();
+  await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
+
+  const birth = page.getByLabel(/^Date de naissance/);
+  await birth.pressSequentially("31021990");
+  await expect(birth).toHaveValue("31/02/1990");
+  await expect(birth).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("alert").filter({ hasText: "Date invalide" })).toBeVisible();
+
+  await birth.fill("");
+  await birth.pressSequentially("15031990");
+  await expect(birth).toHaveValue("15/03/1990");
+  await expect(birth).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("alert").filter({ hasText: "Date invalide" })).toHaveCount(0);
+
+  await page.getByLabel(/^Prénoms figurant sur l.acte/).fill("Yao");
+  await page.getByLabel(/^Nom figurant sur l.acte/).fill("Kouame");
+  await page.getByLabel(/^Date de délivrance de l.acte/).pressSequentially("01022020");
+  await shot(page, "16-date-francaise");
+  await next(page).click();
+  await expect(page.getByText(/Étape 2 sur 5/)).toBeVisible();
+  await page.getByRole("button", { name: "Précédent" }).click();
+  await expect(page.getByLabel(/^Date de naissance/)).toHaveValue("15/03/1990");
+  await expect(page.getByLabel(/^Date de délivrance de l.acte/)).toHaveValue("01/02/2020");
 });
