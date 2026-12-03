@@ -329,7 +329,7 @@ export function CitizenDashboard() {
                       <td data-label={t("ex.table.submittedAt")} className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
                       <td data-label={t("ex.table.action")} className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <Link href={`/dashboard/applications/${application.key}`} className="inline-flex min-h-10 items-center rounded-lg border border-(--theme-primary) bg-white px-4 text-sm font-semibold text-(--theme-primary) transition hover:bg-[#edf2ee]">
+                          <Link href={`/dashboard/applications/${application.key}`} className="inline-flex min-h-10 w-28 items-center justify-center rounded-lg border border-(--theme-primary) bg-white px-4 text-sm font-semibold text-(--theme-primary) transition hover:bg-[#edf2ee]">
                             {editable ? t("ex.application.continue") : t("ex.application.view")}
                           </Link>
                           {application.status === "validated" ? (
