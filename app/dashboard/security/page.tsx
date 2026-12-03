@@ -86,7 +86,7 @@ export default function AccountSecurityPage() {
       <PasswordField label="Nouveau mot de passe" name="new_password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} error={firstFieldError(error, "new_password")} minLength={10} hint="10 caractères minimum." />
       <PasswordField label="Confirmer le nouveau mot de passe" name="new_password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} minLength={10} />
       <AsyncButton pending={pending} pendingLabel="Mise à jour…">Modifier le mot de passe</AsyncButton>
-      <Link href="/dashboard" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#087a43]">Annuler</Link>
+      <Link href="/dashboard" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#145c40]">Annuler</Link>
     </form>
   );
 

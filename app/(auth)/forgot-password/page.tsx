@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell eyebrow="Récupération du compte" title="Réinitialiser le mot de passe" description="Indiquez l’adresse e-mail de votre compte. Si elle correspond à un compte confirmé, un code de récupération vous sera envoyé." footer={<Link href="/login" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
+    <AuthShell eyebrow="Récupération du compte" title="Réinitialiser le mot de passe" description="Indiquez l’adresse e-mail de votre compte. Si elle correspond à un compte confirmé, un code de récupération vous sera envoyé." footer={<Link href="/login" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? <FormAlert>{error}</FormAlert> : null}
         {sent ? <FormSuccess>Votre demande est prise en compte. Vérifiez votre boîte e-mail.</FormSuccess> : null}

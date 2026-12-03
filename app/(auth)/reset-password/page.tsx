@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthShell eyebrow="Sécurité du compte" title="Choisir un nouveau mot de passe" description={email ? <>Si un compte confirmé correspond à <strong className="break-all font-semibold text-[#30483a]">{email}</strong>, un code de récupération a été envoyé. Saisissez-le ici pour continuer.</> : "L’adresse e-mail de récupération manque. Recommencez la demande."} footer={<Link href="/login" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
+    <AuthShell eyebrow="Sécurité du compte" title="Choisir un nouveau mot de passe" description={email ? <>Si un compte confirmé correspond à <strong className="break-all font-semibold text-[#30483a]">{email}</strong>, un code de récupération a été envoyé. Saisissez-le ici pour continuer.</> : "L’adresse e-mail de récupération manque. Recommencez la demande."} footer={<Link href="/login" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
       {error ? <div className="mb-5"><FormAlert>{error}</FormAlert></div> : null}
       {success ? <div className="mb-5"><FormSuccess>{success}</FormSuccess></div> : null}
       {!verified ? (

@@ -111,12 +111,12 @@ export function PasswordField({
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground transition hover:text-[#087a43] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#16824a]"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground transition hover:text-[#145c40] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#16824a]"
         >
           {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>
       </div>
-      {hint ? <p id={hintId} className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
+      {hint ? <p id={hintId} className="text-sm leading-5 text-[#52645c]">{hint}</p> : null}
       {error ? <p id={errorId} className="text-sm text-[#a33128]" role="alert">{error}</p> : null}
     </div>
   );
@@ -174,7 +174,7 @@ export function AsyncButton({
       className={cn(
         "h-12 w-full rounded-md px-5 text-sm font-semibold transition focus-visible:ring-4 focus-visible:ring-[#16824a]/20 disabled:cursor-not-allowed disabled:opacity-65",
         variant === "primary"
-          ? "bg-[#087a43] text-white hover:bg-[#06683a]"
+          ? "bg-[#145c40] text-white hover:bg-[#123d2d]"
           : "border-input bg-white text-[#31523e] hover:bg-[#f5f8f2]",
       )}
     >

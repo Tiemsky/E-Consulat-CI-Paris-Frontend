@@ -55,7 +55,7 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <AuthShell eyebrow="Confirmation de l’adresse" title="Consultez votre e-mail" description={email ? <>Nous avons envoyé un code à <strong className="break-all font-semibold text-[#30483a]">{email}</strong>. Saisissez-le pour activer votre espace.</> : "Saisissez l’adresse e-mail associée à votre compte pour confirmer votre espace."} footer={<Link href="/register" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Modifier l’adresse e-mail</Link>}>
+    <AuthShell eyebrow="Confirmation de l’adresse" title="Consultez votre e-mail" description={email ? <>Nous avons envoyé un code à <strong className="break-all font-semibold text-[#30483a]">{email}</strong>. Saisissez-le pour activer votre espace.</> : "Saisissez l’adresse e-mail associée à votre compte pour confirmer votre espace."} footer={<Link href="/register" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">Modifier l’adresse e-mail</Link>}>
       {!email ? <FormAlert>L’adresse e-mail manque dans le lien. Reprenez la création de votre compte.</FormAlert> : null}
       <form onSubmit={handleVerify} className="space-y-5">
         {error ? <FormAlert>{error}</FormAlert> : null}

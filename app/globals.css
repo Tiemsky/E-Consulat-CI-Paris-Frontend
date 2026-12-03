@@ -173,7 +173,8 @@
 .public-footer>.public-container { display:flex; flex-wrap:wrap; gap:28px; align-items:center; justify-content:space-between; }
 .public-footer strong { font-size:1.25rem; }
 .public-footer p { color:var(--muted-foreground); font-size:.875rem; }
-.public-footer nav { display:flex; flex-wrap:wrap; gap:24px; font-size:.875rem; }
+.public-footer nav { display:flex; flex-wrap:wrap; gap:4px 24px; font-size:.875rem; }
+.public-footer nav a { display:inline-flex; align-items:center; min-height:44px; }
 .public-footer nav a:hover { text-decoration:underline; }
 .public-footer .public-footer-note { flex-basis:100%; border-top:1px solid #e1e7e2; padding-top:20px; font-size:.875rem; }
 @media(max-width:1100px) { .public-brand>span { display:none; } .public-hero-grid { gap:40px; } }

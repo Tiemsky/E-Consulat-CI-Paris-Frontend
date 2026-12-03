@@ -99,7 +99,7 @@ export function NotificationMenu({ floating = false }: { floating?: boolean } = 
     <div className="relative">
       <Button type="button" variant="outline" size="icon" aria-label={unreadCount ? `Notifications, ${unreadCount} non lues` : "Notifications"} aria-expanded={open} onClick={toggleMenu} className={floating ? "relative size-12 rounded-full border-0 bg-(--theme-primary) text-white shadow-lg hover:bg-(--theme-primary) hover:brightness-110 hover:text-white" : "relative size-10 rounded-xl border-[#e3e7df] bg-white text-[#52675a]"}>
         <Bell className="size-[18px]" />
-        {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#e8882e] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-[#fffefa]">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
+        {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#a84b12] px-1.5 text-xs font-bold leading-none text-white ring-2 ring-[#fffefa]">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
       </Button>
 
       {open ? <section aria-label="Notifications récentes" className="absolute right-0 top-12 z-50 w-[min(360px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-[#e5e9e1] bg-white shadow-[0_18px_50px_-22px_rgba(19,56,37,.35)]">

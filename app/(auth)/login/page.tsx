@@ -44,7 +44,7 @@ export default function LoginPage() {
     <AuthShell
       eyebrow="Mon espace"
       title="Connexion"
-      footer={<>Vous n’avez pas encore de compte ? <Link href="/register" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Créer mon espace</Link></>}
+      footer={<>Vous n’avez pas encore de compte ? <Link href="/register" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">Créer mon espace</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
         {error ? <FormAlert>{error.message}</FormAlert> : null}
@@ -53,10 +53,10 @@ export default function LoginPage() {
         <PasswordField label="Mot de passe" name="password" autoComplete="current-password" value={password} onChange={setPassword} error={firstFieldError(error, "password")} />
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <label className="inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-[#53675b]">
-            <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="size-4 accent-[#087a43]" />
+            <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="size-4 accent-[#145c40]" />
             Garder ma session ouverte
           </label>
-          <Link href="/forgot-password" className="font-medium text-[#087a43] underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
+          <Link href="/forgot-password" className="font-medium text-[#145c40] underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
         </div>
         <AsyncButton pending={pending} pendingLabel="Connexion…">Se connecter</AsyncButton>
       </form>

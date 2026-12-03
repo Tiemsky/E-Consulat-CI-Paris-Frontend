@@ -279,7 +279,7 @@ export function CitizenDashboard() {
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input aria-label={t("ex.common.search")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("ex.common.search")} className="field-input pl-10!" />
           </div>
-          <div className="scrollbar-hidden flex gap-1 overflow-x-auto" role="group" aria-label={t("ex.home.applications")}>
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t("ex.home.applications")}>
             {filters.map((item) => (
               <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${filter === item ? "btn-theme text-white" : "text-gray-600 hover:bg-gray-100"}`}>
                 {t(`ex.home.filter_${item}` as const)}
@@ -329,7 +329,7 @@ export function CitizenDashboard() {
                       <td data-label={t("ex.table.submittedAt")} className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
                       <td data-label={t("ex.table.action")} className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <Link href={`/dashboard/applications/${application.key}`} className="btn-theme inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white transition">
+                          <Link href={`/dashboard/applications/${application.key}`} className="inline-flex min-h-10 items-center rounded-lg border border-(--theme-primary) bg-white px-4 text-sm font-semibold text-(--theme-primary) transition hover:bg-[#edf2ee]">
                             {editable ? t("ex.application.continue") : t("ex.application.view")}
                           </Link>
                           {application.status === "validated" ? (

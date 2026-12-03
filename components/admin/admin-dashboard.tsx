@@ -63,8 +63,8 @@ export function AdminDashboard() {
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("admin.stats.users")} value={data?.users.total ?? 0} icon={<UsersRound />} loading={loading} />
-        <StatCard label={t("admin.stats.active")} value={data?.users.active ?? 0} icon={<UserCheck />} tone="blue" loading={loading} />
-        <StatCard label={t("admin.stats.applications")} value={data?.applications.total ?? 0} icon={<FileText />} tone="orange" loading={loading} />
+        <StatCard label={t("admin.stats.active")} value={data?.users.active ?? 0} icon={<UserCheck />} loading={loading} />
+        <StatCard label={t("admin.stats.applications")} value={data?.applications.total ?? 0} icon={<FileText />} loading={loading} />
         <StatCard label={t("admin.stats.revenue")} value={revenue || "—"} icon={<Banknote />} loading={loading} />
       </section>
 
