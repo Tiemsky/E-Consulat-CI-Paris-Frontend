@@ -9,13 +9,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { AuthApiError, authRequest, type ApiEnvelope, type AuthSession, type AuthUser } from "@/lib/auth-api";
+import { AuthApiError, authDownload, authRequest, type ApiEnvelope, type AuthSession, type AuthUser } from "@/lib/auth-api";
 
 type AuthContextValue = {
   user: AuthUser | null;
   accessToken: string | null;
   isCheckingSession: boolean;
   authenticatedRequest: <T>(path: string, options?: { method?: "GET" | "POST" | "PUT"; body?: unknown }) => Promise<ApiEnvelope<T>>;
+  authenticatedDownload: (path: string) => Promise<Blob>;
   signIn: (email: string, password: string, rememberMe: boolean) => Promise<void>;
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
@@ -99,6 +100,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [accessToken],
   );
 
+  const authenticatedDownload = useCallback(
+    async (path: string): Promise<Blob> => {
+      if (!accessToken) throw new AuthApiError("Votre session a expiré. Reconnectez-vous.", 401);
+
+      try {
+        return await authDownload(path, accessToken);
+      } catch (error) {
+        if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
+
+        const session = await refreshSession();
+        if (!session) throw error;
+
+        setUser(session.user);
+        setAccessToken(session.access_token);
+        return authDownload(path, session.access_token);
+      }
+    },
+    [accessToken],
+  );
+
   const signOut = useCallback(async () => {
     await authenticatedRequest<void>("/auth/logout", {
       body: {},
@@ -122,8 +143,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, accessToken, isCheckingSession, authenticatedRequest, signIn, signOut, signOutEverywhere, clearSession }),
-    [user, accessToken, isCheckingSession, authenticatedRequest, signIn, signOut, signOutEverywhere, clearSession],
+    () => ({ user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession }),
+    [user, accessToken, isCheckingSession, authenticatedRequest, authenticatedDownload, signIn, signOut, signOutEverywhere, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

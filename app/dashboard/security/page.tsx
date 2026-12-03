@@ -20,7 +20,7 @@ export default function AccountSecurityPage() {
   const [localError, setLocalError] = useState("");
 
   useEffect(() => {
-    if (!isCheckingSession && !user) router.replace("/connexion");
+    if (!isCheckingSession && !user) router.replace("/login");
   }, [isCheckingSession, router, user]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -44,7 +44,7 @@ export default function AccountSecurityPage() {
       });
       clearSession();
       setSessionStorageValue("econsulat.auth-notice", "Votre mot de passe a été modifié. Vous pouvez vous connecter.");
-      router.replace("/connexion");
+      router.replace("/login");
     } catch (caught) {
       setError(caught instanceof AuthApiError ? caught : new AuthApiError("La modification du mot de passe a échoué.", 0));
     } finally {
@@ -65,7 +65,7 @@ export default function AccountSecurityPage() {
         <PasswordField label="Nouveau mot de passe" name="new_password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} error={firstFieldError(error, "new_password")} minLength={10} hint="10 caractères minimum." />
         <PasswordField label="Confirmer le nouveau mot de passe" name="new_password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} minLength={10} />
         <AsyncButton pending={pending} pendingLabel="Mise à jour…">Modifier le mot de passe</AsyncButton>
-        <Link href="/espace-usager" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#087a43]">Annuler</Link>
+        <Link href="/dashboard" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#087a43]">Annuler</Link>
       </form>
     </AuthShell>
   );

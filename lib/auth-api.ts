@@ -16,6 +16,11 @@ export type AuthSession = {
 
 export type ApiEnvelope<T> = {
   data?: T;
+  meta?: {
+    current_page?: number;
+    last_page?: number;
+    total?: number;
+  };
   message?: string;
   errors?: Record<string, string[]>;
   verification_required?: boolean;
@@ -85,6 +90,40 @@ export async function authRequest<T>(
   }
 
   return payload;
+}
+
+export async function authDownload(path: string, accessToken: string): Promise<Blob> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: {
+        Accept: "application/pdf, application/json",
+        Authorization: `Bearer ${accessToken}`,
+        "X-Client-Type": "web",
+      },
+    });
+  } catch {
+    throw new AuthApiError(
+      "Le service est momentanément inaccessible. Vérifiez votre connexion puis réessayez.",
+      0,
+    );
+  }
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<unknown>;
+    const message = Object.values(payload.errors ?? {})[0]?.[0] ?? payload.message;
+    throw new AuthApiError(
+      message ?? "Le document n’a pas pu être téléchargé. Réessayez dans un instant.",
+      response.status,
+      payload.errors ?? {},
+    );
+  }
+
+  return response.blob();
 }
 
 export function firstFieldError(

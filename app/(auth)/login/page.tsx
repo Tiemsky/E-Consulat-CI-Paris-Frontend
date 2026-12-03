@@ -26,11 +26,11 @@ export default function LoginPage() {
 
     try {
       await signIn(email.trim(), password, rememberMe);
-      router.push("/espace-usager");
+      router.push("/dashboard");
     } catch (caught) {
       if (caught instanceof AuthApiError && caught.verificationRequired) {
         setSessionStorageValue("econsulat.pending-email", email.trim());
-        router.push("/verifier-email");
+        router.push("/verify-email");
         return;
       }
       setError(caught instanceof AuthApiError ? caught : new AuthApiError("La connexion a échoué. Réessayez.", 0));
@@ -44,7 +44,7 @@ export default function LoginPage() {
       eyebrow="Espace usager"
       title="Heureux de vous revoir"
       description="Connectez-vous pour retrouver et suivre vos démarches consulaires."
-      footer={<>Vous n’avez pas encore de compte ? <Link href="/inscription" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Créer mon espace</Link></>}
+      footer={<>Vous n’avez pas encore de compte ? <Link href="/register" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Créer mon espace</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
         {error ? <FormAlert>{error.message}</FormAlert> : null}
@@ -56,7 +56,7 @@ export default function LoginPage() {
             <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="size-4 accent-[#087a43]" />
             Garder ma session ouverte
           </label>
-          <Link href="/mot-de-passe-oublie" className="font-medium text-[#087a43] underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
+          <Link href="/forgot-password" className="font-medium text-[#087a43] underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
         </div>
         <AsyncButton pending={pending} pendingLabel="Connexion…">Se connecter</AsyncButton>
       </form>

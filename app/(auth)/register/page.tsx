@@ -33,7 +33,7 @@ export default function RegisterPage() {
         body: { name: name.trim(), email: email.trim(), password, password_confirmation: confirmation },
       });
       setSessionStorageValue("econsulat.pending-email", email.trim());
-      router.push("/verifier-email");
+      router.push("/verify-email");
     } catch (caught) {
       setError(caught instanceof AuthApiError ? caught : new AuthApiError("La création du compte a échoué. Réessayez.", 0));
     } finally {
@@ -46,7 +46,7 @@ export default function RegisterPage() {
       eyebrow="Créer un espace personnel"
       title="Commencez vos démarches"
       description="Créez votre compte. Un code de confirmation sera envoyé à votre adresse e-mail."
-      footer={<>Vous avez déjà un compte ? <Link href="/connexion" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Se connecter</Link></>}
+      footer={<>Vous avez déjà un compte ? <Link href="/login" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Se connecter</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? <FormAlert>{error.message}</FormAlert> : null}

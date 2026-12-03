@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
       await authRequest("/auth/forgot-password", { body: { email: email.trim() } });
       setSent(true);
       setSessionStorageValue("econsulat.recovery-email", email.trim());
-      router.push("/reinitialiser-mot-de-passe");
+      router.push("/reset-password");
     } catch (caught) {
       setError(caught instanceof AuthApiError ? caught.message : "La demande n’a pas abouti. Réessayez.");
     } finally {
@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell eyebrow="Récupération du compte" title="Réinitialiser le mot de passe" description="Indiquez l’adresse e-mail de votre compte. Si elle correspond à un compte confirmé, un code de récupération vous sera envoyé." footer={<Link href="/connexion" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
+    <AuthShell eyebrow="Récupération du compte" title="Réinitialiser le mot de passe" description="Indiquez l’adresse e-mail de votre compte. Si elle correspond à un compte confirmé, un code de récupération vous sera envoyé." footer={<Link href="/login" className="font-semibold text-[#087a43] underline-offset-4 hover:underline">Retour à la connexion</Link>}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? <FormAlert>{error}</FormAlert> : null}
         {sent ? <FormSuccess>Votre demande est prise en compte. Vérifiez votre boîte e-mail.</FormSuccess> : null}

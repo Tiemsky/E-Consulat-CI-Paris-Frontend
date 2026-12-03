@@ -131,7 +131,7 @@ export default function Home() {
           </div>
 
           <Link
-            href="/connexion"
+            href="/login"
             className={buttonVariants({
               size: "lg",
               className:
@@ -307,7 +307,7 @@ export default function Home() {
                       ))}
                     </div>
                     <Link
-                      href="/connexion"
+                      href="/login"
                       aria-label={`En savoir plus sur ${service.title}`}
                       className="grid size-8 shrink-0 place-items-center rounded-full text-[#6a8b73] transition-all group-hover:bg-[#eaf5ec] group-hover:text-[#087a43]"
                     >
@@ -332,7 +332,7 @@ export default function Home() {
               comprendre chaque étape, sans multiplier les démarches.
             </p>
             <Link
-              href="/connexion"
+              href="/login"
               className={buttonVariants({
                 variant: "outline",
                 size: "lg",
@@ -391,10 +391,10 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <Link href="/connexion" className={buttonVariants({ size: "lg", className: "rounded-full px-5" })}>
+                <Link href="/login" className={buttonVariants({ size: "lg", className: "rounded-full px-5" })}>
                   Se connecter <ArrowRight className="ml-1 size-4" aria-hidden="true" />
                 </Link>
-                <Link href="/inscription" className="inline-flex h-11 items-center justify-center rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/20">
+                <Link href="/register" className="inline-flex h-11 items-center justify-center rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/20">
                   Créer un compte
                 </Link>
               </div>
