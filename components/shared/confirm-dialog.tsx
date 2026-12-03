@@ -25,9 +25,9 @@ export function ConfirmDialog({ open, message, confirmLabel, onConfirm, onCancel
   }, [open]);
 
   return (
-    <dialog ref={ref} onCancel={(event) => { event.preventDefault(); onCancel(); }} className="m-auto w-[min(92vw,420px)] rounded-2xl border-0 p-0 shadow-2xl backdrop:bg-[#10291e]/50">
+    <dialog ref={ref} onCancel={(event) => { event.preventDefault(); onCancel(); }} className="m-auto w-[min(92vw,420px)] rounded-2xl border-0 p-0 shadow-2xl backdrop:bg-gray-900/50">
       <div className="space-y-5 p-6">
-        <p className="text-sm leading-6 text-[#334a39]">{message}</p>
+        <p className="text-sm leading-6 text-gray-800">{message}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onCancel}>{t("common.cancel")}</Button>
           <Button type="button" onClick={onConfirm}>{confirmLabel ?? t("common.confirm")}</Button>

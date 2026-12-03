@@ -37,21 +37,21 @@ export function StaffDashboard() {
       </section>
 
       <Panel className="mt-7">
-        <div className="flex items-center justify-between border-b border-[#edf0e9] px-5 py-4">
-          <h2 className="text-base font-semibold text-[#23392b]">{t("staff.queue.title")}</h2>
-          <Link href="/staff/applications" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#176039] hover:text-[#0b4d2b]">
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+          <h2 className="text-base font-semibold text-gray-900">{t("staff.queue.title")}</h2>
+          <Link href="/staff/applications" className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-800 hover:text-green-900">
             {t("nav.queue")}<ArrowRight className="size-4" />
           </Link>
         </div>
         {recent.loading ? <LoadingBlock /> : null}
         {!recent.loading && (recent.data ?? []).length === 0 ? <EmptyBlock message={t("staff.queue.empty")} /> : null}
-        <ul className="divide-y divide-[#edf0e9]">
+        <ul className="divide-y divide-gray-200">
           {(recent.data ?? []).map((application) => (
             <li key={application.key}>
-              <Link href={`/staff/applications/${application.key}`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-[#fbfcf9]">
+              <Link href={`/staff/applications/${application.key}`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-gray-50">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#2b4032]">{serviceLabel(application.service_configuration_key)}</p>
-                  <p className="mt-1 text-xs text-[#879187]">
+                  <p className="truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</p>
+                  <p className="mt-1 text-xs text-gray-500">
                     {t("common.reference")} {application.key.slice(0, 8).toUpperCase()} · {t("staff.queue.submitted", { date: formatDate(application.submitted_at) })}
                   </p>
                 </div>

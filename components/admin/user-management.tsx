@@ -76,7 +76,7 @@ export function UserManagement() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Panel>
-          <div className="grid gap-3 border-b border-[#edf0e9] px-4 py-4 sm:grid-cols-[1fr_200px] sm:px-5">
+          <div className="grid gap-3 border-b border-gray-200 px-4 py-4 sm:grid-cols-[1fr_200px] sm:px-5">
             <input aria-label={t("admin.users.search")} type="search" placeholder={t("admin.users.search")} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} className={inputClass} />
             <select aria-label={t("admin.users.role")} value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }} className={inputClass}>
               <option value="">{t("common.all")}</option>
@@ -85,15 +85,15 @@ export function UserManagement() {
           </div>
           {loading && !data ? <LoadingBlock /> : null}
           {!loading && !error && users.length === 0 ? <EmptyBlock message={t("common.empty")} /> : null}
-          <ul className="divide-y divide-[#edf0e9]">
+          <ul className="divide-y divide-gray-200">
             {users.map((account) => {
               const isSelf = account.email === currentUser?.email;
               return (
                 <li key={account.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#2b4032]">{account.name}</p>
-                    <p className="truncate text-xs text-[#879187]">{account.email}</p>
-                    <p className="mt-1 text-[11px] text-[#879187]">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")} · {account.is_active ? t("admin.users.active") : t("admin.users.suspended")}</p>
+                    <p className="truncate text-sm font-semibold text-gray-900">{account.name}</p>
+                    <p className="truncate text-xs text-gray-500">{account.email}</p>
+                    <p className="mt-1 text-[11px] text-gray-500">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")} · {account.is_active ? t("admin.users.active") : t("admin.users.suspended")}</p>
                   </div>
                   <select
                     aria-label={`${t("admin.users.role")} — ${account.name}`}
@@ -123,7 +123,7 @@ export function UserManagement() {
 
         <Panel>
           <form onSubmit={(event) => void submitInvite(event)} className="space-y-3 p-5">
-            <h2 className="inline-flex items-center gap-2 text-base font-semibold text-[#23392b]"><UserPlus className="size-4" aria-hidden />{t("admin.users.invite")}</h2>
+            <h2 className="inline-flex items-center gap-2 text-base font-semibold text-gray-900"><UserPlus className="size-4" aria-hidden />{t("admin.users.invite")}</h2>
             <Field label={t("admin.users.name")} htmlFor="invite-name"><input id="invite-name" required maxLength={150} autoComplete="off" value={invite.name} onChange={(event) => setInvite({ ...invite, name: event.target.value })} className={inputClass} /></Field>
             <Field label={t("admin.users.email")} htmlFor="invite-email"><input id="invite-email" type="email" required maxLength={254} autoComplete="off" value={invite.email} onChange={(event) => setInvite({ ...invite, email: event.target.value })} className={inputClass} /></Field>
             <Field label={t("admin.users.role")} htmlFor="invite-role">

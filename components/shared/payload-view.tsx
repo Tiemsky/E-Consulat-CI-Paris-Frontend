@@ -27,7 +27,7 @@ function ValueView({ field, value }: { field: SchemaField; value: unknown }) {
       return (
         <ol className="space-y-2">
           {value.map((row, index) => (
-            <li key={index} className="rounded-lg border border-[#e7ece5] bg-[#fbfcfa] p-3">
+            <li key={index} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
               <FieldList fields={field.sub_fields ?? []} payload={row} />
             </li>
           ))}
@@ -47,8 +47,8 @@ function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {visible.map((field) => (
         <div key={field.field_key} className="min-w-0">
-          <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-[#89948a]">{fieldLabel(field)}</dt>
-          <dd className="mt-1 break-words text-sm text-[#334a39]"><ValueView field={field} value={payload[field.field_key]} /></dd>
+          <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-gray-500">{fieldLabel(field)}</dt>
+          <dd className="mt-1 break-words text-sm text-gray-800"><ValueView field={field} value={payload[field.field_key]} /></dd>
         </div>
       ))}
     </dl>
@@ -61,7 +61,7 @@ export function PayloadView({ steps, payload }: { steps: SchemaStep[]; payload: 
     <div className="space-y-6">
       {steps.map((step) => (
         <section key={step.slug}>
-          {step.title_fr ? <h3 className="mb-3 text-sm font-semibold text-[#2b4032]">{step.title_fr}</h3> : null}
+          {step.title_fr ? <h3 className="mb-3 text-sm font-semibold text-gray-900">{step.title_fr}</h3> : null}
           <FieldList fields={step.fields} payload={payload} />
         </section>
       ))}

@@ -145,7 +145,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
 
   return (
     <>
-      <Link href="/staff/applications" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[#176039] hover:text-[#0b4d2b]">
+      <Link href="/staff/applications" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-green-800 hover:text-green-900">
         <ArrowLeft className="size-4" aria-hidden />{t("staff.review.back")}
       </Link>
 
@@ -157,11 +157,11 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-6">
             <Panel>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0e9] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#8b9488]">{t("staff.review.applicant")}</p>
-                  <h1 className="mt-1 text-xl font-semibold tracking-[-.03em] text-[#23392b]">{serviceLabel(current.service_configuration_key)}</h1>
-                  <p className="mt-1 font-mono text-xs text-[#6c7a6f]">{current.key}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.15em] text-gray-500">{t("staff.review.applicant")}</p>
+                  <h1 className="mt-1 text-xl font-semibold tracking-[-.03em] text-gray-900">{serviceLabel(current.service_configuration_key)}</h1>
+                  <p className="mt-1 font-mono text-xs text-gray-600">{current.key}</p>
                 </div>
                 <StatusBadge status={current.status} />
               </div>
@@ -171,18 +171,18 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
             </Panel>
 
             <Panel>
-              <h2 className="border-b border-[#edf0e9] px-5 py-4 text-base font-semibold text-[#23392b]">{t("staff.review.documents")}</h2>
+              <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900">{t("staff.review.documents")}</h2>
               {(current.documents ?? []).length === 0 ? <EmptyBlock message={t("common.empty")} /> : (
-                <ul className="divide-y divide-[#edf0e9]">
+                <ul className="divide-y divide-gray-200">
                   {(current.documents ?? []).map((document) => {
                     const label = documentLabel(current.form_schema?.steps, document.field_key);
                     const open = preview.activeKey === document.key;
                     return (
                       <li key={document.key} className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <FileText className="size-4 shrink-0 text-[#38714a]" aria-hidden />
-                          <span className="min-w-0 flex-1 truncate text-sm text-[#334a39]">{label}</span>
-                          <span className="text-xs text-[#879187]">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
+                          <FileText className="size-4 shrink-0 text-green-800" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate text-sm text-gray-800">{label}</span>
+                          <span className="text-xs text-gray-500">{Math.max(1, Math.round(document.size / 1024))} Ko</span>
                           <Button type="button" variant="outline" size="sm" aria-expanded={open} onClick={() => (open ? preview.close() : void preview.show(document))}>
                             <Eye className="size-3.5" />{t("ex.preview.open")}
                           </Button>
@@ -199,13 +199,13 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
             </Panel>
 
             <Panel>
-              <h2 className="border-b border-[#edf0e9] px-5 py-4 text-base font-semibold text-[#23392b]">{t("staff.review.timeline")}</h2>
+              <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900">{t("staff.review.timeline")}</h2>
               {timeline.loading && !timeline.data ? <LoadingBlock /> : (
                 <ol className="space-y-4 px-5 py-5">
                   {(timeline.data ?? []).map((entry) => (
-                    <li key={`${entry.created_at}-${entry.to_status}`} className="border-l-2 border-[#d6e6da] pl-4">
-                      <p className="flex flex-wrap items-center gap-2 text-sm text-[#334a39]"><StatusBadge status={entry.to_status} />{entry.actor_role ? <span className="text-xs font-medium text-[#56685b]">{t(`shell.role.${entry.actor_role}` as MessageKey)}</span> : null}<span className="text-xs text-[#879187]">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
-                      {entry.reason ? <p className="mt-1.5 text-sm text-[#56685b]">{entry.reason}</p> : null}
+                    <li key={`${entry.created_at}-${entry.to_status}`} className="border-l-2 border-gray-200 pl-4">
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-gray-800"><StatusBadge status={entry.to_status} />{entry.actor_role ? <span className="text-xs font-medium text-gray-600">{t(`shell.role.${entry.actor_role}` as MessageKey)}</span> : null}<span className="text-xs text-gray-500">{formatDate(entry.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></p>
+                      {entry.reason ? <p className="mt-1.5 text-sm text-gray-600">{entry.reason}</p> : null}
                     </li>
                   ))}
                 </ol>
@@ -217,16 +217,16 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
             {availableActions.length === 0 ? (
               <Panel>
                 <div className="space-y-2 p-5">
-                  <h2 className="text-base font-semibold text-[#23392b]">{t("common.actions")}</h2>
-                  <p role="status" className="text-sm text-[#56685b]">{t(`staff.decision.none.${current.status}` as MessageKey)}</p>
+                  <h2 className="text-base font-semibold text-gray-900">{t("common.actions")}</h2>
+                  <p role="status" className="text-sm text-gray-600">{t(`staff.decision.none.${current.status}` as MessageKey)}</p>
                 </div>
               </Panel>
             ) : (
               <Panel>
                 <div className="space-y-4 p-5">
-                  <h2 className="text-base font-semibold text-[#23392b]">{t("common.actions")}</h2>
+                  <h2 className="text-base font-semibold text-gray-900">{t("common.actions")}</h2>
                   {returnCount >= 2 ? (
-                    <p role="status" className="rounded-xl border border-[#f0d9a8] bg-[#fff8e8] px-3 py-2 text-xs text-[#7a5a14]">{t("staff.decision.repeatedReturns", { count: String(returnCount) })}</p>
+                    <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{t("staff.decision.repeatedReturns", { count: String(returnCount) })}</p>
                   ) : null}
                   {availableActions.some((action) => needsReason.has(action)) ? (
                     <Field label={t("staff.action.reason")} htmlFor="decision-reason">
@@ -251,19 +251,19 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
 
             <Panel>
               <div className="space-y-3 p-5">
-                <h2 className="text-base font-semibold text-[#23392b]">{t("staff.review.appointment")}</h2>
+                <h2 className="text-base font-semibold text-gray-900">{t("staff.review.appointment")}</h2>
                 {current.appointment ? (
                   <>
-                    <p className="text-sm text-[#334a39]">{formatDate(current.appointment.appointment_at, { dateStyle: "long", timeStyle: "short" })}</p>
+                    <p className="text-sm text-gray-800">{formatDate(current.appointment.appointment_at, { dateStyle: "long", timeStyle: "short" })}</p>
                     {current.appointment.checked_in_at ? (
-                      <p className="text-xs font-medium text-[#327349]">{t("staff.review.checkin.done", { date: formatDate(current.appointment.checked_in_at, { dateStyle: "short", timeStyle: "short" }) })}</p>
+                      <p className="text-xs font-medium text-green-800">{t("staff.review.checkin.done", { date: formatDate(current.appointment.checked_in_at, { dateStyle: "short", timeStyle: "short" }) })}</p>
                     ) : (
                       <Button type="button" variant="outline" size="sm" disabled={pendingAction !== null} onClick={() => void checkIn()}>
                         <LogIn className="size-3.5" />{t("staff.review.checkin")}
                       </Button>
                     )}
                   </>
-                ) : <p className="text-sm text-[#7d897f]">{t("staff.review.appointment.none")}</p>}
+                ) : <p className="text-sm text-gray-500">{t("staff.review.appointment.none")}</p>}
                 <Button type="button" variant="outline" size="sm" disabled={pendingAction !== null} onClick={() => void openReceipt()}>
                   {pendingAction === "receipt" ? <LoaderCircle className="size-3.5 animate-spin" /> : <Receipt className="size-3.5" />}{t("staff.review.receipt")}
                 </Button>
@@ -272,12 +272,12 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
 
             <Panel>
               <div className="space-y-3 p-5">
-                <h2 className="text-base font-semibold text-[#23392b]">{t("staff.documents.title")}</h2>
-                {(issued.data ?? []).length === 0 ? <p className="text-sm text-[#7d897f]">{t("staff.documents.none")}</p> : (
+                <h2 className="text-base font-semibold text-gray-900">{t("staff.documents.title")}</h2>
+                {(issued.data ?? []).length === 0 ? <p className="text-sm text-gray-500">{t("staff.documents.none")}</p> : (
                   <ul className="space-y-2">
                     {(issued.data ?? []).map((document) => (
-                      <li key={document.key} className="flex items-center justify-between gap-2 rounded-xl border border-[#e7ece5] bg-[#fbfcfa] px-3 py-2.5 text-sm">
-                        <span className="min-w-0"><span className="block truncate font-medium text-[#334a39]">{document.type}</span><span className="block truncate text-xs text-[#879187]">{document.reference}</span></span>
+                      <li key={document.key} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm">
+                        <span className="min-w-0"><span className="block truncate font-medium text-gray-800">{document.type}</span><span className="block truncate text-xs text-gray-500">{document.reference}</span></span>
                         <Button type="button" variant="ghost" size="icon" aria-label={t("staff.review.document.download")} disabled={pendingAction !== null} onClick={() => void openIssued(document)}><Download className="size-4" /></Button>
                       </li>
                     ))}
@@ -324,9 +324,9 @@ function SignaturePanel({ applicationBase, signature, onSigned }: { applicationB
   return (
     <Panel>
       <div className="space-y-3 p-5">
-        <h2 className="inline-flex items-center gap-2 text-base font-semibold text-[#23392b]"><ShieldCheck className="size-4 text-[#087a43]" aria-hidden />{t("staff.sign.title")}</h2>
+        <h2 className="inline-flex items-center gap-2 text-base font-semibold text-gray-900"><ShieldCheck className="size-4 text-(--theme-primary)" aria-hidden />{t("staff.sign.title")}</h2>
         {signature ? (
-          <p className="text-sm text-[#327349]">{t("staff.sign.done", { date: formatDate(signature.signed_at, { dateStyle: "long", timeStyle: "short" }) })}</p>
+          <p className="text-sm text-green-800">{t("staff.sign.done", { date: formatDate(signature.signed_at, { dateStyle: "long", timeStyle: "short" }) })}</p>
         ) : (
           <form onSubmit={(event) => void submit(event)} className="space-y-3">
             <ErrorBanner message={error} />
@@ -377,8 +377,8 @@ function IssueDocumentForm({ applicationBase, onIssued }: { applicationBase: str
   }
 
   return (
-    <form onSubmit={(event) => void issue(event)} className="space-y-3 border-t border-[#edf0e9] pt-4">
-      <h3 className="text-sm font-semibold text-[#2b4032]">{t("staff.documents.issue")}</h3>
+    <form onSubmit={(event) => void issue(event)} className="space-y-3 border-t border-gray-200 pt-4">
+      <h3 className="text-sm font-semibold text-gray-900">{t("staff.documents.issue")}</h3>
       <ErrorBanner message={error} />
       <Field label={t("staff.documents.type")} htmlFor="issued-type"><input id="issued-type" required pattern="[a-z][a-z0-9_]*" maxLength={80} value={type} onChange={(event) => setType(event.target.value)} className={inputClass} /></Field>
       <Field label={t("staff.documents.reference")} htmlFor="issued-reference"><input id="issued-reference" required maxLength={80} value={reference} onChange={(event) => setReference(event.target.value)} className={inputClass} /></Field>

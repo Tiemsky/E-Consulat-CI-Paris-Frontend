@@ -110,13 +110,13 @@ export function TeamAssignments() {
 
         <Panel>
           <div className="p-5">
-            <h2 className="text-base font-semibold text-[#23392b]">{t("staff.team.agents")}</h2>
+            <h2 className="text-base font-semibold text-gray-900">{t("staff.team.agents")}</h2>
             {agents.loading && !agents.data ? <LoadingBlock /> : (
               <ul className="mt-3 space-y-2">
                 {(agents.data ?? []).map((agent) => (
-                  <li key={agent.email} className="rounded-xl border border-[#e7ece5] bg-[#fbfcfa] px-3 py-2.5">
-                    <p className="text-sm font-medium text-[#334a39]">{agent.name}</p>
-                    <p className="text-xs text-[#879187]">{agent.email}</p>
+                  <li key={agent.email} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
+                    <p className="text-sm font-medium text-gray-800">{agent.name}</p>
+                    <p className="text-xs text-gray-500">{agent.email}</p>
                   </li>
                 ))}
               </ul>

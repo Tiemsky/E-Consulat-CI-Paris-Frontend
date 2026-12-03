@@ -79,18 +79,18 @@ export function SlotManager() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Panel>
-          <div className="flex items-center gap-3 border-b border-[#edf0e9] px-5 py-4">
-            <label htmlFor="slots-from" className="text-xs font-semibold text-[#52675a]">{t("staff.slots.bulk.from")}</label>
+          <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4">
+            <label htmlFor="slots-from" className="text-xs font-semibold text-gray-700">{t("staff.slots.bulk.from")}</label>
             <input id="slots-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className={`${inputClass} w-44`} />
           </div>
           {loading && !data ? <LoadingBlock /> : null}
           {!loading && slots.length === 0 ? <EmptyBlock message={t("staff.slots.empty")} /> : null}
-          <ul className="divide-y divide-[#edf0e9]">
+          <ul className="divide-y divide-gray-200">
             {slots.map((slot) => (
               <li key={slot.key} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span className="min-w-0 flex-1 text-sm font-semibold text-[#2b4032]">
+                <span className="min-w-0 flex-1 text-sm font-semibold text-gray-900">
                   {formatDate(slot.slot_date, { weekday: "short", day: "numeric", month: "short" })} · {slot.start_time}
-                  <span className="ml-2 text-xs font-normal text-[#879187]">{t("staff.slots.booked", { booked: slot.booked_count, capacity: slot.capacity })}</span>
+                  <span className="ml-2 text-xs font-normal text-gray-500">{t("staff.slots.booked", { booked: slot.booked_count, capacity: slot.capacity })}</span>
                 </span>
                 {isSupervisor ? (
                   <>
@@ -112,7 +112,7 @@ export function SlotManager() {
           <div className="space-y-6">
             <Panel>
               <form onSubmit={createSlot} className="space-y-3 p-5">
-                <h2 className="text-base font-semibold text-[#23392b]">{t("staff.slots.create")}</h2>
+                <h2 className="text-base font-semibold text-gray-900">{t("staff.slots.create")}</h2>
                 <Field label={t("staff.slots.date")} htmlFor="slot-date"><input id="slot-date" type="date" required value={single.slot_date} onChange={(event) => setSingle({ ...single, slot_date: event.target.value })} className={inputClass} /></Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t("staff.slots.time")} htmlFor="slot-time"><input id="slot-time" type="time" required value={single.start_time} onChange={(event) => setSingle({ ...single, start_time: event.target.value })} className={inputClass} /></Field>
@@ -124,16 +124,16 @@ export function SlotManager() {
 
             <Panel>
               <form onSubmit={generateSlots} className="space-y-3 p-5">
-                <h2 className="text-base font-semibold text-[#23392b]">{t("staff.slots.bulk")}</h2>
+                <h2 className="text-base font-semibold text-gray-900">{t("staff.slots.bulk")}</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t("staff.slots.bulk.from")} htmlFor="bulk-from"><input id="bulk-from" type="date" required value={bulk.start_date} onChange={(event) => setBulk({ ...bulk, start_date: event.target.value })} className={inputClass} /></Field>
                   <Field label={t("staff.slots.bulk.to")} htmlFor="bulk-to"><input id="bulk-to" type="date" required value={bulk.end_date} onChange={(event) => setBulk({ ...bulk, end_date: event.target.value })} className={inputClass} /></Field>
                 </div>
                 <fieldset>
-                  <legend className="mb-1.5 text-xs font-semibold text-[#52675a]">{t("staff.slots.bulk.days")}</legend>
+                  <legend className="mb-1.5 text-xs font-semibold text-gray-700">{t("staff.slots.bulk.days")}</legend>
                   <div className="flex flex-wrap gap-1.5">
                     {weekdays.map((day) => (
-                      <button key={day.value} type="button" aria-pressed={bulk.days_of_week.includes(day.value)} onClick={() => toggleDay(day.value)} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${bulk.days_of_week.includes(day.value) ? "border-[#087a43] bg-[#e9f3eb] text-[#176039]" : "border-[#e3e7df] text-[#7b877d]"}`}>
+                      <button key={day.value} type="button" aria-pressed={bulk.days_of_week.includes(day.value)} onClick={() => toggleDay(day.value)} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${bulk.days_of_week.includes(day.value) ? "border-(--theme-primary) bg-green-50 text-green-800" : "border-gray-200 text-gray-500"}`}>
                         {day.label.split(" / ")[0]}
                       </button>
                     ))}

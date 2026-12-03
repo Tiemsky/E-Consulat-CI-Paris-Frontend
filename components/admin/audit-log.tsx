@@ -32,7 +32,7 @@ export function AuditLog() {
       <PageHeader eyebrow={t("nav.administration")} title={t("admin.audit.title")} />
       <ErrorBanner message={error} onRetry={() => void reload()} />
       <Panel>
-        <div className="border-b border-[#edf0e9] px-4 py-4 sm:px-5">
+        <div className="border-b border-gray-200 px-4 py-4 sm:px-5">
           <input aria-label={t("admin.audit.filter.action")} placeholder={t("admin.audit.filter.action")} value={action} onChange={(event) => { setAction(event.target.value); setPage(1); }} className={`${inputClass} sm:max-w-xs`} />
         </div>
         {loading && !data ? <LoadingBlock /> : null}
@@ -40,16 +40,16 @@ export function AuditLog() {
         {entries.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-[#edf0e9] text-[10px] uppercase tracking-[.12em] text-[#89948a]">
+              <thead className="border-b border-gray-200 text-[10px] uppercase tracking-[.12em] text-gray-500">
                 <tr><th className="px-5 py-3">{t("admin.audit.date")}</th><th className="px-3 py-3">{t("admin.audit.action")}</th><th className="px-3 py-3">{t("admin.audit.actor")}</th><th className="px-5 py-3">{t("admin.audit.target")}</th></tr>
               </thead>
-              <tbody className="divide-y divide-[#edf0e9]">
+              <tbody className="divide-y divide-gray-200">
                 {entries.map((entry) => (
                   <tr key={entry.key} className="align-top">
-                    <td className="whitespace-nowrap px-5 py-3 text-xs text-[#6c7a6f]">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</td>
-                    <td className="px-3 py-3 font-mono text-xs font-semibold text-[#2b4032]">{entry.action}</td>
-                    <td className="px-3 py-3 text-[#334a39]">{entry.actor?.name ?? "—"}<span className="block text-xs text-[#879187]">{entry.actor?.email}</span></td>
-                    <td className="px-5 py-3 text-xs text-[#6c7a6f]">{entry.target_type}<span className="block font-mono">{entry.target_key}</span></td>
+                    <td className="whitespace-nowrap px-5 py-3 text-xs text-gray-600">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td className="px-3 py-3 font-mono text-xs font-semibold text-gray-900">{entry.action}</td>
+                    <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "—"}<span className="block text-xs text-gray-500">{entry.actor?.email}</span></td>
+                    <td className="px-5 py-3 text-xs text-gray-600">{entry.target_type}<span className="block font-mono">{entry.target_key}</span></td>
                   </tr>
                 ))}
               </tbody>

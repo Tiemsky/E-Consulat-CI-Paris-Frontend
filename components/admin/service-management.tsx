@@ -81,15 +81,15 @@ export function ServiceManagement() {
         <Panel>
           {list.loading && !list.data ? <LoadingBlock /> : null}
           {!list.loading && configurations.length === 0 ? <EmptyBlock message={t("common.empty")} /> : null}
-          <ul className="divide-y divide-[#edf0e9]">
+          <ul className="divide-y divide-gray-200">
             {configurations.map((configuration) => (
               <li key={configuration.key}>
-                <button type="button" aria-current={selected === configuration.key} onClick={() => setSelected(configuration.key)} className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-[#fbfcf9] ${selected === configuration.key ? "bg-[#f1f7f2]" : ""}`}>
+                <button type="button" aria-current={selected === configuration.key} onClick={() => setSelected(configuration.key)} className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-gray-50 ${selected === configuration.key ? "bg-gray-50" : ""}`}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-[#2b4032]">{label(configuration)}</span>
-                    <span className="block truncate text-xs text-[#879187]">{configuration.slug}</span>
+                    <span className="block truncate text-sm font-semibold text-gray-900">{label(configuration)}</span>
+                    <span className="block truncate text-xs text-gray-500">{configuration.slug}</span>
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${configuration.status === "published" ? "bg-[#eaf4ec] text-[#267040]" : "bg-[#f4f6f1] text-[#7b897d]"}`}>{configuration.status}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${configuration.status === "published" ? "bg-green-50 text-green-800" : "bg-gray-50 text-gray-500"}`}>{configuration.status}</span>
                 </button>
               </li>
             ))}
@@ -150,18 +150,18 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
       <Panel>
         <div className="space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-[#23392b]">{label(configuration)}</h2>
+            <h2 className="text-base font-semibold text-gray-900">{label(configuration)}</h2>
             <select aria-label={t("admin.services.status")} value={configuration.status} disabled={pending === "status"} onChange={(event) => void mutate("status", () => authenticatedRequest(base, { method: "PATCH", body: { status: event.target.value } }), t("admin.services.saved"))} className={`${inputClass} w-44`}>
               {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </div>
-          <p className="text-xs text-[#879187]">{t("admin.services.mode")}: {configuration.application_mode} · {t("admin.services.pricing")}: {configuration.pricing_type}</p>
+          <p className="text-xs text-gray-500">{t("admin.services.mode")}: {configuration.application_mode} · {t("admin.services.pricing")}: {configuration.pricing_type}</p>
           <fieldset>
-            <legend className="mb-2 text-xs font-semibold text-[#52675a]">{t("admin.services.options")}</legend>
+            <legend className="mb-2 text-xs font-semibold text-gray-700">{t("admin.services.options")}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {toggles.map((toggle) => (
-                <label key={toggle} className="flex items-center gap-2.5 rounded-xl border border-[#e7ece5] px-3 py-2.5 text-sm text-[#334a39]">
-                  <input type="checkbox" checked={configuration[toggle]} disabled={pending === toggle} onChange={(event) => void mutate(toggle, () => authenticatedRequest(base, { method: "PATCH", body: { [toggle]: event.target.checked } }), t("admin.services.saved"))} className="size-4 accent-[#087a43]" />
+                <label key={toggle} className="flex items-center gap-2.5 rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800">
+                  <input type="checkbox" checked={configuration[toggle]} disabled={pending === toggle} onChange={(event) => void mutate(toggle, () => authenticatedRequest(base, { method: "PATCH", body: { [toggle]: event.target.checked } }), t("admin.services.saved"))} className="size-4 accent-(--theme-primary)" />
                   {toggleLabels[toggle]}
                 </label>
               ))}
@@ -172,12 +172,12 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
 
       <Panel>
         <div className="space-y-4 p-5">
-          <h2 className="text-base font-semibold text-[#23392b]">{t("admin.services.fees")}</h2>
-          <ul className="divide-y divide-[#edf0e9] rounded-xl border border-[#e7ece5]">
+          <h2 className="text-base font-semibold text-gray-900">{t("admin.services.fees")}</h2>
+          <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200">
             {configuration.service_fees.map((item) => (
               <li key={item.key} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium text-[#334a39]">{item.rule_key} <span className="text-xs text-[#879187]">v{item.version}</span></span>
-                <span className="font-semibold text-[#23392b]">{new Intl.NumberFormat("fr-FR", { style: "currency", currency: item.currency }).format(item.amount / 100)}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-gray-800">{item.rule_key} <span className="text-xs text-gray-500">v{item.version}</span></span>
+                <span className="font-semibold text-gray-900">{new Intl.NumberFormat("fr-FR", { style: "currency", currency: item.currency }).format(item.amount / 100)}</span>
                 <Button type="button" variant="outline" size="sm" disabled={pending === item.key} onClick={() => void mutate(item.key, () => authenticatedRequest(`${base}/fees/${item.key}`, { method: "PATCH", body: { is_active: !item.is_active } }), t("admin.services.fee.saved"))}>
                   {item.is_active ? t("admin.services.fee.deactivate") : t("admin.users.activate")}
                 </Button>
@@ -195,13 +195,13 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
 
       <Panel>
         <div className="space-y-3 p-5">
-          <h2 className="text-base font-semibold text-[#23392b]">{t("admin.services.templates")}</h2>
-          {configuration.form_templates.length === 0 ? <p className="text-sm text-[#7d897f]">{t("admin.services.form.none")}</p> : (
-            <ul className="divide-y divide-[#edf0e9] rounded-xl border border-[#e7ece5]">
+          <h2 className="text-base font-semibold text-gray-900">{t("admin.services.templates")}</h2>
+          {configuration.form_templates.length === 0 ? <p className="text-sm text-gray-500">{t("admin.services.form.none")}</p> : (
+            <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200">
               {configuration.form_templates.map((template) => (
                 <li key={template.key} className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
-                  <span className="flex-1 font-medium text-[#334a39]">v{template.version}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${template.is_published ? "bg-[#eaf4ec] text-[#267040]" : "bg-[#f4f6f1] text-[#7b897d]"}`}>{template.is_published ? t("admin.services.templates.published") : t("admin.services.templates.draft")}</span>
+                  <span className="flex-1 font-medium text-gray-800">v{template.version}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${template.is_published ? "bg-green-50 text-green-800" : "bg-gray-50 text-gray-500"}`}>{template.is_published ? t("admin.services.templates.published") : t("admin.services.templates.draft")}</span>
                   {!template.is_published ? (
                     <Button type="button" variant="outline" size="sm" disabled={pending === template.key} onClick={() => void mutate(template.key, () => authenticatedRequest(`${base}/form-templates/${template.key}/publish`, { method: "POST", body: {} }), t("admin.services.saved"))}>
                       {t("admin.services.templates.publish")}

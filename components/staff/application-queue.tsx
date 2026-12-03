@@ -66,10 +66,10 @@ export function ApplicationQueue() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => { setQueue(key); setStatus(""); setPage(1); }}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${active ? "border-transparent bg-[#087a43] text-white" : "border-[#d8e0d6] bg-white text-[#3f5546] hover:bg-[#f3f7f1]"}`}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${active ? "border-transparent bg-(--theme-primary) text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}
               >
                 {t(`staff.queues.${key}` as MessageKey)}
-                <span className={`min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums ${active ? "bg-white/25 text-white" : "bg-[#eef2ec] text-[#3f5546]"}`}>{count}</span>
+                <span className={`min-w-6 rounded-full px-1.5 text-center text-xs font-bold tabular-nums ${active ? "bg-white/25 text-white" : "bg-gray-100 text-gray-700"}`}>{count}</span>
               </button>
             );
           })}
@@ -77,9 +77,9 @@ export function ApplicationQueue() {
       ) : null}
 
       <Panel>
-        <div className="grid gap-3 border-b border-[#edf0e9] px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
+        <div className="grid gap-3 border-b border-gray-200 px-4 py-4 sm:grid-cols-[1fr_auto_auto] sm:px-5">
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8d988e]" aria-hidden />
+            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-gray-500" aria-hidden />
             <input
               aria-label={t("staff.queue.search")}
               type="search"
@@ -103,20 +103,20 @@ export function ApplicationQueue() {
         {loading && applications.length === 0 ? <LoadingBlock /> : null}
         {!loading && !error && applications.length === 0 ? <EmptyBlock message={t(queue === "todo" && !status && !debouncedSearch && !speed ? "staff.queues.todo.empty" : "staff.queue.empty")} /> : null}
 
-        <ul className="divide-y divide-[#edf0e9]">
+        <ul className="divide-y divide-gray-200">
           {applications.map((application) => (
-            <li key={application.key} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-[#fbfcf9] sm:flex-row sm:items-center sm:px-5">
+            <li key={application.key} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:px-5">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-sm font-semibold text-[#2b4032]">{serviceLabel(application.service_configuration_key)}</h2>
+                  <h2 className="truncate text-sm font-semibold text-gray-900">{serviceLabel(application.service_configuration_key)}</h2>
                   <StatusBadge status={application.status} />
-                  {application.speed_type === "premium" ? <span className="rounded-full bg-[#fff3e3] px-2 py-0.5 text-[10px] font-bold uppercase text-[#b87825]">{t("staff.queue.speed.premium")}</span> : null}
+                  {application.speed_type === "premium" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">{t("staff.queue.speed.premium")}</span> : null}
                 </div>
-                <p className="mt-1.5 text-xs text-[#879187]">
+                <p className="mt-1.5 text-xs text-gray-500">
                   {t("common.reference")} {application.key.slice(0, 8).toUpperCase()} · {t("staff.queue.submitted", { date: formatDate(application.submitted_at) })}
                 </p>
               </div>
-              <Link href={`/staff/applications/${application.key}`} className="inline-flex h-9 items-center gap-1.5 self-start rounded-xl bg-[#087a43] px-3.5 text-xs font-semibold text-white transition hover:bg-[#06683a] sm:self-center">
+              <Link href={`/staff/applications/${application.key}`} className="inline-flex h-9 items-center gap-1.5 self-start rounded-xl bg-(--theme-primary) px-3.5 text-xs font-semibold text-white transition hover:bg-green-900 sm:self-center">
                 {t("staff.queue.open")}<ArrowRight className="size-3.5" />
               </Link>
             </li>

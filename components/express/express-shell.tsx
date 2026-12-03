@@ -2,30 +2,54 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { ChevronDown, FileText, Globe, Home, LoaderCircle, LogOut, Menu, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { NotificationMenu } from "@/components/dashboard/notification-menu";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { useRoleGuard } from "@/hooks/use-role-guard";
+import type { MessageKey } from "@/lib/i18n/messages";
+import type { UserRole } from "@/lib/roles";
 
-const navigation = [
-  { href: "/dashboard", labelKey: "ex.sidebar.home", icon: Home, exact: true },
-  { href: "/dashboard/applications", labelKey: "ex.sidebar.applications", icon: FileText, exact: false },
-  { href: "/dashboard/security", labelKey: "ex.sidebar.profile", icon: User, exact: false },
-] as const;
+export type ShellNavItem = {
+  href: string;
+  labelKey: MessageKey;
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  /** Actif uniquement sur l'URL exacte (sinon sur tout le sous-arbre). */
+  exact?: boolean;
+};
+export type ShellNavSection = { titleKey: MessageKey; items: ShellNavItem[] };
+
+const citizenSections: ShellNavSection[] = [
+  {
+    titleKey: "ex.sidebar.mainMenu",
+    items: [
+      { href: "/dashboard", labelKey: "ex.sidebar.home", icon: Home, exact: true },
+      { href: "/dashboard/applications", labelKey: "ex.sidebar.applications", icon: FileText },
+      { href: "/dashboard/security", labelKey: "ex.sidebar.profile", icon: User },
+    ],
+  },
+];
 
 /**
  * Coquille de l'espace usager, reprise d'Express54 : barre latérale fixe de 288 px en dégradé
  * (couleur primaire du thème), carte logo, « MENU PRINCIPAL », langue, déconnexion, et zone de
  * contenu défilante (1400 px max). Sur mobile la barre latérale devient un tiroir.
  */
-export function ExpressShell({ children }: { children: ReactNode }) {
+export function ExpressShell({
+  children,
+  allowedRoles = ["citizen"],
+  sections = citizenSections,
+}: {
+  children: ReactNode;
+  allowedRoles?: readonly UserRole[];
+  sections?: ShellNavSection[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
-  const allowed = useRoleGuard(["citizen"]);
+  const allowed = useRoleGuard(allowedRoles);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -59,7 +83,7 @@ export function ExpressShell({ children }: { children: ReactNode }) {
         style={{ background: "linear-gradient(to bottom, var(--theme-sidebar-bg), color-mix(in srgb, var(--theme-sidebar-bg) 86%, black))" }}
       >
         <div className="flex items-center justify-between border-b border-white/15 p-5">
-          <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="block w-full rounded-xl bg-white p-3 shadow-md">
+          <Link href={sections[0]?.items[0]?.href ?? "/"} onClick={() => setMenuOpen(false)} className="block w-full rounded-xl bg-white p-3 shadow-md">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/logo-ci.png" alt="Consulat général de Côte d’Ivoire à Paris" className="mx-auto h-12 w-auto object-contain" />
           </Link>
@@ -68,28 +92,41 @@ export function ExpressShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav aria-label={t("ex.sidebar.mainMenu")} className="custom-scrollbar flex-1 overflow-y-auto px-4 py-2">
-          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-white/60">{t("ex.sidebar.mainMenu")}</p>
-          <ul className="space-y-1">
-            {navigation.map((item) => {
-              const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200 ${active ? "bg-white/20 shadow-sm" : "text-white/85 hover:bg-white/10"}`}
-                  >
-                    <Icon className="size-5" aria-hidden="true" />
-                    {t(item.labelKey)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <div className="custom-scrollbar flex-1 overflow-y-auto px-4 py-2">
+          {sections.map((section) => (
+            <nav key={section.titleKey} aria-label={t(section.titleKey)} className="mb-5">
+              <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-white/60">{t(section.titleKey)}</p>
+              <ul className="space-y-1">
+                {section.items.map((item) => {
+                  const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setMenuOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200 ${active ? "bg-white/20 shadow-sm" : "text-white/85 hover:bg-white/10"}`}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                        {t(item.labelKey)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        {user.role !== "citizen" ? (
+          <div className="mx-4 mb-3 flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--theme-accent)] text-sm font-bold text-gray-900">{user.name.trim().charAt(0).toLocaleUpperCase()}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs text-white/70">{t(`shell.role.${user.role}` as MessageKey)}</span>
+            </span>
+          </div>
+        ) : null}
 
         <div className="border-t border-white/15">
           <label className="relative flex items-center gap-3 px-6 py-4 text-sm text-white/90">
