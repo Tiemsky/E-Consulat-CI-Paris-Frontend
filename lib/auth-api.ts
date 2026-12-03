@@ -34,7 +34,7 @@ export class AuthApiError extends Error {
 }
 
 const apiBaseUrl = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1"
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002/api/v1"
 ).replace(/\/$/, "");
 
 export async function authRequest<T>(
