@@ -34,6 +34,16 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(__dirname, "..", "test-results", `${name}.png`), fullPage: true });
 }
 
+/**
+ * L'API limite à 60 requêtes/minute par utilisateur et tous les parcours partagent le même compte :
+ * on laisse la fenêtre se renouveler avant les scénarios suivants, sinon « Trop de requêtes » masque le comportement testé.
+ */
+const API_QUOTA_WINDOW_MS = 65_000;
+async function waitForApiQuota(page: Page) {
+  test.setTimeout(API_QUOTA_WINDOW_MS + 90_000);
+  await page.waitForTimeout(API_QUOTA_WINDOW_MS);
+}
+
 const next = (page: Page) => page.getByRole("button", { name: "Suivant", exact: true });
 const saved = (page: Page) => page.getByTestId("document-saved");
 
@@ -103,6 +113,7 @@ test("reprise : un paiement préparé reste réglable après rechargement", asyn
 });
 
 test("annulation : le dossier redevient un brouillon modifiable", async ({ page }) => {
+  await waitForApiQuota(page);
   await reachFinalStep(page, "Annule");
   await page.getByRole("button", { name: "Payer en ligne" }).click();
   await page.getByRole("button", { name: "Préparer le paiement" }).click();
@@ -163,6 +174,7 @@ test("prestation gratuite : dépôt direct, puis l'agent visualise les pièces",
 });
 
 test("pièce : voir puis supprimer une pièce envoyée", async ({ page }) => {
+  await waitForApiQuota(page);
   await startPilotApplication(page);
   await page.getByLabel("Prénoms").fill("Awa");
   await page.getByLabel(/^Nom/).fill("Piece");
