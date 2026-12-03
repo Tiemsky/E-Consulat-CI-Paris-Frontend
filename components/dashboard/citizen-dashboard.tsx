@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownToLine,
   CalendarDays,
+  CalendarClock,
   FileCheck2,
   LoaderCircle,
   Plus,
@@ -91,6 +92,7 @@ export function CitizenDashboard() {
   const { user, authenticatedRequest, authenticatedDownload } = useAuth();
   const [applications, setApplications] = useState<CitizenApplication[]>([]);
   const [catalog, setCatalog] = useState<ServiceConfiguration[]>([]);
+  const [openedAt] = useState(() => Date.now());
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -217,11 +219,38 @@ export function CitizenDashboard() {
   const bookable = applications.filter((application) => application.status === "validated" && !application.appointment?.appointment_at && catalog.find((item) => item.key === application.service_configuration_key)?.requires_appointment);
   const booked = applications.filter((application) => application.appointment?.appointment_at);
 
+  const nextAction = (() => {
+    const named = (application: CitizenApplication) => serviceNames(application, catalog).subService;
+    const open = (application: CitizenApplication) => `/dashboard/applications/${application.key}`;
+    const returned = applications.find((application) => application.status === "returned");
+    if (returned) return { Icon: FileCheck2, label: t("ex.home.next.returned"), detail: named(returned), href: open(returned), cta: t("ex.application.continue") };
+    const awaitingPayment = applications.find((application) => application.status === "awaiting_payment");
+    if (awaitingPayment) return { Icon: FileCheck2, label: t("ex.home.next.payment"), detail: named(awaitingPayment), href: open(awaitingPayment), cta: t("ex.application.continue") };
+    const toBook = bookable[0];
+    if (toBook) return { Icon: CalendarClock, label: t("ex.home.next.appointment"), detail: named(toBook), href: "#appointments", cta: t("ex.appointment.bookNow") };
+    const draft = applications.find((application) => application.status === "draft");
+    if (draft) return { Icon: FileCheck2, label: t("ex.home.next.draft"), detail: named(draft), href: open(draft), cta: t("ex.application.continue") };
+    const upcoming = booked.find((application) => application.appointment?.appointment_at && new Date(application.appointment.appointment_at).getTime() > openedAt);
+    if (upcoming) return { Icon: CalendarClock, label: t("ex.home.next.upcoming", { date: formatDate(upcoming.appointment?.appointment_at) }), detail: named(upcoming), href: "#appointments", cta: t("ex.appointment.viewBooking") };
+    return null;
+  })();
+
   return (
     <ExpressShell>
       <section className="workspace-welcome" aria-label={t("shell.workspace")}>
         <div><p className="design-eyebrow mb-2">{t("shell.workspace")}</p><h2>{t("ex.home.welcome", { name: user?.name ?? "" })}</h2><p>{t("ex.home.guidance")}</p></div>
-        <FileCheck2 className="size-10 text-theme-icon" aria-hidden="true" />
+        <div className="workspace-next" aria-live="polite">
+          <p className="workspace-next-label">{t("ex.home.next.title")}</p>
+          {nextAction ? (
+            <>
+              <p className="workspace-next-title"><nextAction.Icon className="size-5 shrink-0 text-theme-icon" aria-hidden="true" />{nextAction.label}</p>
+              {nextAction.detail ? <p className="workspace-next-detail">{nextAction.detail}</p> : null}
+              <Link href={nextAction.href} className="btn-theme mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white">{nextAction.cta}</Link>
+            </>
+          ) : (
+            <p className="workspace-next-title">{loading ? t("ex.common.loading") : t("ex.home.next.none")}</p>
+          )}
+        </div>
       </section>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -293,10 +322,10 @@ export function CitizenDashboard() {
                     <tr key={application.key} className="transition hover:bg-gray-50">
                       <td className="px-4 py-3 text-muted-foreground">{(currentPage - 1) * 15 + index + 1}</td>
                       <td className="px-4 py-3 font-mono text-xs text-gray-700">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{names.service}</td>
+                      <td className="px-4 py-3 text-foreground">{names.service}</td>
                       <td className="px-4 py-3 text-gray-600">{names.subService}</td>
                       <td className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">{formatDate(application.submitted_at ?? application.updated_at ?? application.created_at)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Link href={`/dashboard/applications/${application.key}`} className="btn-theme rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition">

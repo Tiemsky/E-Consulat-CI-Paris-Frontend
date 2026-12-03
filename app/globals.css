@@ -96,7 +96,7 @@
   body { @apply bg-background text-foreground; line-height: 1.6; }
   h1, h2, .font-display { font-family: "Consulat Sans", "Consulat Text", ui-sans-serif, system-ui, sans-serif; }
   h1 { font-weight: 700; }
-  h2 { font-weight: 500; }
+  h2 { font-weight: 700; }
   h3, h4 { font-family: "Consulat Text", ui-sans-serif, system-ui, sans-serif; font-weight: 600; }
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -125,7 +125,7 @@
 .public-nav nav a:hover { color:var(--primary); text-decoration:underline; text-underline-offset:6px; }
 .public-hero { background:#f0f3ed; border-bottom:1px solid #d4ded7; }
 .public-hero-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:100px; padding-block:80px; align-items:center; }
-.public-hero h1 { font-size:clamp(3rem,5.5vw,4.75rem); letter-spacing:-.045em; line-height:1.08; font-weight:500; margin:24px 0; }
+.public-hero h1 { font-size:clamp(3rem,5.5vw,4.75rem); letter-spacing:-.03em; line-height:1.08; font-weight:700; margin:24px 0; }
 .public-hero h1 em { color:var(--primary); font-style:normal; }
 .public-lead { font-size:1.15rem; line-height:1.7; max-width:530px; color:var(--muted-foreground); }
 .public-actions { display:flex; gap:24px; flex-wrap:wrap; align-items:center; margin-top:32px; }
@@ -142,7 +142,7 @@
 .public-guide li p { font-size:.875rem; line-height:1.5; color:var(--muted-foreground); margin-top:4px; }
 .public-services { padding-block:80px; }
 .public-section-intro { display:flex; justify-content:space-between; align-items:end; gap:40px; margin-bottom:32px; }
-.public-section-intro h2, .public-process h2 { font-size:clamp(1.8rem,3vw,2.75rem); font-weight:500; line-height:1.2; letter-spacing:-.035em; margin-top:14px; }
+.public-section-intro h2, .public-process h2 { font-size:clamp(1.8rem,3vw,2.75rem); font-weight:700; line-height:1.2; letter-spacing:-.025em; margin-top:14px; }
 .public-section-intro>p { max-width:360px; color:var(--muted-foreground); font-size:.9375rem; }
 .public-service-list { border-top:1px solid var(--border); }
 .public-service { display:flex; align-items:center; gap:24px; border-bottom:1px solid var(--border); padding:26px 16px; transition:background 160ms; }
@@ -150,7 +150,7 @@
 .public-service-number { font-size:.875rem; color:var(--muted-foreground); }
 .public-service-icon { color:var(--primary); flex-shrink:0; }
 .public-service>div { flex:1; }
-.public-service h3 { font-size:1.3rem; font-weight:500; }
+.public-service h3 { font-size:1.3rem; font-weight:600; }
 .public-service p { margin-top:4px; color:var(--muted-foreground); font-size:.9375rem; }
 .public-service>svg:last-child { color:var(--primary); }
 .public-process { background:#123d2d; color:#fff; padding-block:72px; }
@@ -192,3 +192,6 @@
 @media (prefers-reduced-motion: reduce) {
  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+/* Titres institutionnels : hors @layer pour primer sur les utilitaires font-medium/font-normal des composants. */
+h1, h2 { font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }

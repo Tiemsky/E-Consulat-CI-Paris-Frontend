@@ -5,7 +5,8 @@ import { useI18n } from "@/components/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authRequest } from "@/lib/auth-api";
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, LoaderCircle, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, LoaderCircle, Search } from "lucide-react";
+import { iconForLabel } from "./service-icons";
 import { JourneyShell } from "./journey-shell";
 export type Configuration = {
   key: string;
@@ -35,7 +36,7 @@ type Choice = {
   label: string;
   href?: string;
   configuration?: Configuration;
-  detail?: string;
+  detailCount?: { kind: "operations" | "procedures"; count: number };
 };
 
 const root = "/dashboard/services";
@@ -48,7 +49,7 @@ function branch(
 ): Choice {
   if (configurations.length === 1)
     return { key, label, configuration: configurations[0] };
-  return { key, label, href, detail: `${configurations.length} opérations` };
+  return { key, label, href, detailCount: { kind: "operations", count: configurations.length } };
 }
 
 function subServices(service: Service) {
@@ -80,7 +81,7 @@ function choices(
             key: item.key,
             label: item.name_fr,
             href,
-            detail: `${groups.size} sous-service(s)`,
+            detailCount: { kind: "procedures", count: groups.size },
           }
         : branch(item.key, item.name_fr, item.configurations, href);
     });
@@ -215,15 +216,16 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           <div className="procedure-grid">
             {entries.map((item) => {
               const config = item.configuration;
+              const Icon = iconForLabel(item.label);
               const active = config?.status === "active";
               const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;
               const cardClass = "procedure-choice group";
               const content = (
                 <>
-                  <span className="procedure-choice-icon"><FileText className="size-6" aria-hidden="true" /></span><div className="min-w-0 flex-1">
+                  <span className="procedure-choice-icon"><Icon className="size-6" aria-hidden="true" /></span><div className="min-w-0 flex-1">
                   <h2 className="text-foreground">{item.label}</h2>
-                  {item.detail ? <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p> : null}
+                  {item.detailCount ? <p className="mt-1 text-sm text-muted-foreground">{t(item.detailCount.kind === "operations" ? "ex.service.operations" : "ex.service.procedures", { count: item.detailCount.count })}</p> : null}
                   <span className="procedure-choice-action">
                     {item.href ? (
                       <>{t("ex.service.viewDetails")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
