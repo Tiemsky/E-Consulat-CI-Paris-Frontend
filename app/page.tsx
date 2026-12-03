@@ -130,8 +130,8 @@ export default function Home() {
             </a>
           </div>
 
-          <a
-            href="#espace-usager"
+          <Link
+            href="/connexion"
             className={buttonVariants({
               size: "lg",
               className:
@@ -139,7 +139,7 @@ export default function Home() {
             })}
           >
             Espace usager <ArrowUpRight className="ml-1 size-4" aria-hidden="true" />
-          </a>
+          </Link>
           <a
             href="#services"
             aria-label="Aller aux services consulaires"
@@ -306,13 +306,13 @@ export default function Home() {
                         </Badge>
                       ))}
                     </div>
-                    <a
-                      href="#espace-usager"
+                    <Link
+                      href="/connexion"
                       aria-label={`En savoir plus sur ${service.title}`}
                       className="grid size-8 shrink-0 place-items-center rounded-full text-[#6a8b73] transition-all group-hover:bg-[#eaf5ec] group-hover:text-[#087a43]"
                     >
                       <ArrowUpRight className="size-4" aria-hidden="true" />
-                    </a>
+                    </Link>
                   </CardContent>
                 </Card>
               );
@@ -331,8 +331,8 @@ export default function Home() {
               Le portail est pensé pour vous aider à préparer votre demande et à
               comprendre chaque étape, sans multiplier les démarches.
             </p>
-            <a
-              href="#espace-usager"
+            <Link
+              href="/connexion"
               className={buttonVariants({
                 variant: "outline",
                 size: "lg",
@@ -341,7 +341,7 @@ export default function Home() {
               })}
             >
               Découvrir le portail <ArrowRight className="ml-1 size-4" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
 
           <div className="grid gap-3">
@@ -386,14 +386,17 @@ export default function Home() {
                   Retrouvez vos démarches au même endroit.
                 </h2>
                 <p className="mt-4 max-w-xl text-sm leading-6 text-white/75">
-                  La création de compte et le suivi des demandes seront activés
-                  lors de la prochaine étape du projet.
+                  Connectez-vous ou créez votre espace pour préparer et suivre
+                  vos démarches consulaires.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <span className="inline-flex h-11 items-center justify-center rounded-full bg-white/15 px-5 text-sm font-semibold text-white/85 ring-1 ring-white/20">
-                  Connexion bientôt disponible
-                </span>
+                <Link href="/connexion" className={buttonVariants({ size: "lg", className: "rounded-full px-5" })}>
+                  Se connecter <ArrowRight className="ml-1 size-4" aria-hidden="true" />
+                </Link>
+                <Link href="/inscription" className="inline-flex h-11 items-center justify-center rounded-full border border-white/35 bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/20">
+                  Créer un compte
+                </Link>
               </div>
             </div>
             <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-white/70">
