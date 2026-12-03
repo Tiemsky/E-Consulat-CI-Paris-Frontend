@@ -98,7 +98,12 @@ export async function authRequest<T>(
 
   if (!response.ok) {
     const fields = payload.errors ?? {};
-    const message = Object.values(fields)[0]?.[0] ?? payload.message;
+    const message =
+      response.status === 429
+        ? preferredLocale() === "en"
+          ? "Too many requests. Please wait a minute and try again."
+          : "Trop de requêtes. Patientez une minute puis réessayez."
+        : (Object.values(fields)[0]?.[0] ?? payload.message);
     throw new AuthApiError(
       message ?? "La demande n’a pas pu aboutir. Réessayez dans un instant.",
       response.status,

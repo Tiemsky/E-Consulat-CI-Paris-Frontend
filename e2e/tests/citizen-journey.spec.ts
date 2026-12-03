@@ -1,0 +1,148 @@
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const EMAIL = process.env.E2E_EMAIL ?? "e2e@example.test";
+const PASSWORD = process.env.E2E_PASSWORD ?? "E2e-Password-123";
+const FAKE_STRIPE = process.env.E2E_FAKE_STRIPE ?? "http://127.0.0.1:12111";
+
+/** Remplace Stripe.js (CDN) : la carte est factice, le règlement passe par le faux serveur Stripe de l'API. */
+async function stubStripeJs(page: Page) {
+  await page.route("https://js.stripe.com/v3/", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `window.Stripe = () => ({
+        elements: () => ({ create: () => ({ mount(node) { node.textContent = "carte-factice"; }, destroy() {} }) }),
+        confirmCardPayment: async (secret) => {
+          const id = secret.replace("_secret_e2e", "");
+          await fetch("${FAKE_STRIPE}/_test/pay/" + id, { method: "POST" });
+          return {};
+        },
+      });`,
+    }),
+  );
+}
+
+async function login(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Adresse e-mail").fill(EMAIL);
+  await page.getByLabel("Mot de passe").first().fill(PASSWORD);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL(/\/dashboard/);
+}
+
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: path.join(__dirname, "..", "test-results", `${name}.png`), fullPage: true });
+}
+
+const next = (page: Page) => page.getByRole("button", { name: /Enregistrer et continuer/ });
+
+/** Service → opération (le sous-service unique est sauté), uniquement par clics. */
+async function startPilotApplication(page: Page) {
+  await page.goto("/dashboard/services");
+  await page
+    .getByRole("article")
+    .filter({ hasText: "Attestations et certificats" })
+    .getByRole("link", { name: /Choisir/ })
+    .click();
+  await shot(page, "02-operations");
+  await page.getByRole("button", { name: "Commencer" }).first().click();
+  await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
+}
+
+/** Remplit les 4 étapes jusqu'à « Vérification et dépôt ». */
+async function reachFinalStep(page: Page, family: string) {
+  await startPilotApplication(page);
+  await expect(page.getByText(/Étape 1 sur 4/)).toBeVisible();
+  await page.getByLabel("Prénoms").fill("Awa");
+  await page.getByLabel(/^Nom/).fill(family);
+  await next(page).click();
+  await expect(page.getByText(/Étape 2 sur 4/)).toBeVisible();
+
+  const pdf = { name: "piece.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") };
+  await page.getByLabel("Premier document à comparer").setInputFiles(pdf);
+  await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(1);
+  await page.getByLabel("Second document à comparer").setInputFiles(pdf);
+  await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(2);
+  await next(page).click();
+  await expect(page.getByText(/Étape 3 sur 4/)).toBeVisible();
+  await next(page).click();
+  await expect(page.getByText(/Étape 4 sur 4/)).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await stubStripeJs(page);
+  await login(page);
+});
+
+test("parcours citoyen : catalogue, formulaire, pièces, tarif, paiement", async ({ page }) => {
+  await reachFinalStep(page, "Kone");
+  await expect(page.getByText(/Total de votre demande : 25,00/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Déposer mon dossier" })).toHaveCount(0);
+  await shot(page, "08-frais");
+
+  await page.getByRole("button", { name: "Préparer le paiement" }).click();
+  await expect(page.getByText("carte-factice")).toBeVisible();
+  await page.getByRole("button", { name: "Payer et confirmer" }).click();
+  await page.waitForURL(/\/dashboard\/applications$/);
+  await expect(page.getByText("Déposée").first()).toBeVisible();
+  await shot(page, "10-liste-apres-paiement");
+});
+
+test("reprise : un paiement préparé reste réglable après rechargement", async ({ page }) => {
+  await reachFinalStep(page, "Reprise");
+  await page.getByRole("button", { name: "Préparer le paiement" }).click();
+  await expect(page.getByText("carte-factice")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/Paiement en attente/).first()).toBeVisible();
+  await shot(page, "11-reprise");
+  await page.getByRole("button", { name: /Reprendre le paiement|Préparer le paiement/ }).click();
+  await expect(page.getByText("carte-factice")).toBeVisible();
+  await page.getByRole("button", { name: "Payer et confirmer" }).click();
+  await page.waitForURL(/\/dashboard\/applications$/);
+});
+
+test("annulation : le dossier redevient un brouillon modifiable", async ({ page }) => {
+  await reachFinalStep(page, "Annule");
+  await page.getByRole("button", { name: "Préparer le paiement" }).click();
+  await expect(page.getByText("carte-factice")).toBeVisible();
+
+  await page.getByRole("button", { name: "Annuler le paiement" }).click();
+  await expect(page.getByText(/Paiement annulé/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Préparer le paiement" })).toBeVisible();
+  await shot(page, "12-annulation");
+});
+
+test("prestation gratuite : aucun paiement, dépôt direct", async ({ page }) => {
+  await page.goto("/dashboard/services");
+  await page
+    .getByRole("article")
+    .filter({ hasText: "État civil" })
+    .getByRole("link", { name: /Choisir/ })
+    .click();
+  await shot(page, "13-gratuit-catalogue");
+  await page.getByRole("button", { name: "Commencer" }).first().click();
+  await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
+
+  await page.getByLabel(/^Prénoms du défunt/).fill("Yao");
+  await page.getByLabel(/^Nom du défunt/).fill("Kouame");
+  await next(page).click();
+  await expect(page.getByText(/Étape 2 sur 5/)).toBeVisible();
+
+  const pdf = { name: "piece.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") };
+  const files = page.locator('input[type="file"]');
+  const count = await files.count();
+  for (let index = 0; index < count; index++) {
+    await files.nth(index).setInputFiles(pdf);
+    await expect(page.getByText("✓ Pièce enregistrée")).toHaveCount(index + 1);
+  }
+  for (const stepNumber of [3, 4, 5]) {
+    await next(page).click();
+    await expect(page.getByText(new RegExp(`Étape ${stepNumber} sur 5`))).toBeVisible();
+  }
+  await expect(page.getByText(/Total de votre demande : 0,00/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Préparer le paiement" })).toHaveCount(0);
+  await shot(page, "14-gratuit-final");
+  await page.getByRole("button", { name: "Déposer mon dossier" }).click();
+  await expect(page.getByText(/Votre dossier a été déposé/)).toBeVisible();
+});

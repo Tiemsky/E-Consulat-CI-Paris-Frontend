@@ -113,6 +113,18 @@ function visible(condition: Condition | undefined, payload: Payload): boolean {
       return true;
   }
 }
+const statusLabels: Record<string, string> = {
+  draft: "Brouillon",
+  awaiting_payment: "Paiement en attente",
+  submitted: "Déposé",
+  in_review: "En instruction",
+  returned: "Corrections demandées",
+  approved: "Approuvé",
+  rejected: "Refusé",
+  validated: "Validé",
+  accepted: "Accepté",
+};
+
 export function ApplicationJourney({
   applicationKey,
 }: {
@@ -128,7 +140,9 @@ export function ApplicationJourney({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [quote, setQuote] = useState("");
+  const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [options, setOptions] = useState<Payload>({});
+  const [reloadToken, setReloadToken] = useState(0);
   useEffect(() => {
     if (!isCheckingSession && !user) router.replace("/login");
   }, [user, isCheckingSession, router]);
@@ -163,7 +177,7 @@ export function ApplicationJourney({
     return () => {
       active = false;
     };
-  }, [applicationKey, user, authenticatedRequest]);
+  }, [applicationKey, user, authenticatedRequest, reloadToken]);
   const editable = app?.status === "draft" || app?.status === "returned";
   const schemaSteps = (app?.form_schema.steps ?? []).filter(
     (s) => s.enabled !== false,
@@ -188,7 +202,38 @@ export function ApplicationJourney({
   steps.push(fallback("final-review", "Vérification et dépôt"));
   const total = steps.length;
   const current = steps[step];
+  const onFinalReview = current?.slug === "final-review";
+  const needsPricing =
+    onFinalReview && app?.status === "draft" && !app.external_payment;
+  useEffect(() => {
+    if (!needsPricing || amountMinor !== null) return;
+    let active = true;
+    void authenticatedRequest<{ amount_minor: number; currency: string }>(
+      `/applications/${applicationKey}/pricing`,
+      { method: "GET" },
+    )
+      .then((r) => {
+        if (!active || !r.data) return;
+        setAmountMinor(r.data.amount_minor);
+        setQuote(
+          new Intl.NumberFormat("fr-FR", {
+            style: "currency",
+            currency: r.data.currency,
+          }).format(r.data.amount_minor / 100),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [needsPricing, amountMinor, applicationKey, authenticatedRequest]);
+  const paymentDue = amountMinor !== null && amountMinor > 0;
+  const canSubmit =
+    app?.status !== "draft" || Boolean(app.external_payment) || amountMinor === 0;
   async function save() {
+    // Toute sauvegarde peut modifier le tarif : le montant mémorisé est recalculé à l'étape finale.
+    setAmountMinor(null);
+    setQuote("");
     await authenticatedRequest(`/applications/${applicationKey}/payload`, {
       method: "PUT",
       body: { payload },
@@ -253,6 +298,12 @@ export function ApplicationJourney({
       setPending(false);
     }
   }
+  function handleCancelled() {
+    setAmountMinor(null);
+    setQuote("");
+    setNotice("Paiement annulé. Vous pouvez modifier votre dossier puis régler à nouveau.");
+    setReloadToken((n) => n + 1);
+  }
   async function calculatePrice() {
     setPending(true);
     setError("");
@@ -262,13 +313,15 @@ export function ApplicationJourney({
         amount_minor: number;
         currency: string;
       }>(`/applications/${applicationKey}/pricing`, { method: "GET" });
-      if (r.data)
+      if (r.data) {
+        setAmountMinor(r.data.amount_minor);
         setQuote(
           new Intl.NumberFormat("fr-FR", {
             style: "currency",
             currency: r.data.currency,
           }).format(r.data.amount_minor / 100),
         );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tarif indisponible");
     } finally {
@@ -498,8 +551,22 @@ export function ApplicationJourney({
               ))}
           </aside>
           <section className="rounded-2xl border bg-white p-6 sm:p-8">
+            {app.status === "awaiting_payment" ? (
+              <div className="mb-6 space-y-3">
+                <p className="rounded-xl bg-[#fff8eb] p-4 font-semibold text-[#975d20]">
+                  Paiement en attente — votre dossier sera déposé dès la confirmation du règlement.
+                </p>
+                <ApplicationPayment
+                  resume
+                  applicationKey={applicationKey}
+                  beforePayment={async () => undefined}
+                  onCancelled={handleCancelled}
+                  onPaid={() => router.push("/dashboard/applications")}
+                />
+              </div>
+            ) : null}
             <p className="mb-6 text-xs uppercase tracking-wide text-[#82917f]">
-              {app.status} · Étape {step + 1} sur {total}
+              {statusLabels[app.status] ?? app.status} · Étape {step + 1} sur {total}
             </p>
             <div className="space-y-5">
               {![
@@ -693,10 +760,12 @@ export function ApplicationJourney({
                   {editable &&
                   config?.payment_enabled &&
                   !app.external_payment &&
-                  app.status === "draft" ? (
+                  app.status === "draft" &&
+                  amountMinor !== 0 ? (
                     <ApplicationPayment
                       applicationKey={applicationKey}
                       beforePayment={save}
+                      onCancelled={handleCancelled}
                       onPaid={() => {
                         setNotice(
                           "Paiement confirmé. Votre dossier est en suivi.",
@@ -705,7 +774,12 @@ export function ApplicationJourney({
                       }}
                     />
                   ) : null}
-                  {editable && current.slug === "final-review" ? (
+                  {paymentDue && !config?.payment_enabled && !app.external_payment ? (
+                    <p role="alert" className="rounded-xl bg-[#fff8eb] p-4 text-sm text-[#975d20]">
+                      Le paiement en ligne n’est pas disponible pour cette prestation. Contactez le consulat.
+                    </p>
+                  ) : null}
+                  {editable && current.slug === "final-review" && canSubmit ? (
                     <AsyncButton
                       pending={pending}
                       pendingLabel="Dépôt en cours…"
@@ -725,29 +799,33 @@ export function ApplicationJourney({
             </div>
             {editable ? (
               <div className="mt-8 flex flex-col gap-3 border-t pt-6 sm:flex-row">
-                <AsyncButton
-                  type="button"
-                  variant="secondary"
-                  pending={pending}
-                  onClick={() => void action("save")}
-                >
-                  Enregistrer le brouillon
-                </AsyncButton>
-                {step < total - 1 ? (
+                <div className="min-w-0 sm:flex-1">
                   <AsyncButton
                     type="button"
+                    variant="secondary"
                     pending={pending}
-                    onClick={() => void action("next")}
+                    onClick={() => void action("save")}
                   >
-                    Enregistrer et continuer →
+                    Enregistrer le brouillon
                   </AsyncButton>
+                </div>
+                {step < total - 1 ? (
+                  <div className="min-w-0 sm:flex-1">
+                    <AsyncButton
+                      type="button"
+                      pending={pending}
+                      onClick={() => void action("next")}
+                    >
+                      Enregistrer et continuer →
+                    </AsyncButton>
+                  </div>
                 ) : null}
               </div>
             ) : null}
           </section>
         </div>
       )}
-      {app && !editable ? (
+      {app && !editable && app.status !== "awaiting_payment" ? (
         <ApplicationTracking applicationKey={applicationKey} />
       ) : null}
     </JourneyShell>
