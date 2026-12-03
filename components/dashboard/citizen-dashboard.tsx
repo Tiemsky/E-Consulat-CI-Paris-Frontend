@@ -220,7 +220,10 @@ export function CitizenDashboard() {
   const booked = applications.filter((application) => application.appointment?.appointment_at);
 
   const nextAction = (() => {
-    const named = (application: CitizenApplication) => serviceNames(application, catalog).subService;
+    const named = (application: CitizenApplication) => {
+      const names = serviceNames(application, catalog);
+      return names.service === names.subService || names.service === "—" ? names.subService : `${names.service} · ${names.subService}`;
+    };
     const open = (application: CitizenApplication) => `/dashboard/applications/${application.key}`;
     const returned = applications.find((application) => application.status === "returned");
     if (returned) return { Icon: FileCheck2, label: t("ex.home.next.returned"), detail: named(returned), href: open(returned), cta: t("ex.application.continue") };
@@ -302,7 +305,7 @@ export function CitizenDashboard() {
 
         {filteredApplications.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm"><caption className="sr-only">{t("ex.home.applications")}</caption>
+            <table className="responsive-table w-full text-left text-sm"><caption className="sr-only">{t("ex.home.applications")}</caption>
               <thead className="bg-gray-50 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.number")}</th>
@@ -320,13 +323,13 @@ export function CitizenDashboard() {
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
-                      <td className="px-4 py-3 text-muted-foreground">{(currentPage - 1) * 15 + index + 1}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-gray-700">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
-                      <td className="px-4 py-3 text-foreground">{names.service}</td>
-                      <td className="px-4 py-3 text-gray-600">{names.subService}</td>
-                      <td className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
-                      <td className="px-4 py-3">
+                      <td data-label={t("ex.table.number")} className="px-4 py-3 text-muted-foreground">{(currentPage - 1) * 15 + index + 1}</td>
+                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-xs text-gray-700">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
+                      <td data-label={t("ex.table.service")} className="px-4 py-3 text-foreground">{names.service}</td>
+                      <td data-label={t("ex.table.subservice")} className="px-4 py-3 text-gray-600">{names.subService}</td>
+                      <td data-label={t("ex.table.status")} className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>
+                      <td data-label={t("ex.table.submittedAt")} className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
+                      <td data-label={t("ex.table.action")} className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Link href={`/dashboard/applications/${application.key}`} className="btn-theme rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition">
                             {editable ? t("ex.application.continue") : t("ex.application.view")}
