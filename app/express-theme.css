@@ -122,3 +122,48 @@
 @media (max-width: 640px) {
   .ex-app .card-animate { animation-duration: 0.4s; }
 }
+
+/* ---- Pages d'authentification (carte vitrée d'Express54) ---- */
+.ex-auth label,
+.ex-auth p,
+.ex-auth legend { color: #fff !important; }
+.ex-auth label { font-size: 0.75rem; font-weight: 500; }
+.ex-auth a { color: #fff !important; text-decoration: underline; text-underline-offset: 2px; }
+.ex-auth input:not([type="checkbox"]) {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 0.75rem !important;
+  height: 2.75rem;
+}
+.ex-auth input::placeholder { color: rgba(255, 255, 255, 0.75) !important; }
+.ex-auth input:not([type="checkbox"]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 80%, transparent) !important;
+}
+.ex-auth input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.2) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+.ex-auth input[type="checkbox"] { accent-color: var(--theme-primary); }
+.ex-auth button { color: #fff !important; }
+.ex-auth button[aria-busy="false"]:not([aria-pressed]) {
+  border-radius: 0.75rem !important;
+  font-weight: 700;
+  background: linear-gradient(to right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 70%, black)) !important;
+  border: 0 !important;
+  box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.6) !important;
+  transition: transform 0.3s, filter 0.3s;
+}
+.ex-auth button[aria-busy="false"]:not([aria-pressed]):hover:not(:disabled) { filter: brightness(1.1); transform: scale(1.02); }
+.ex-auth [role="alert"] {
+  background: rgba(220, 38, 38, 0.25) !important;
+  border-color: rgba(252, 165, 165, 0.5) !important;
+  color: #fff !important;
+}
+.ex-auth [role="status"][aria-live] {
+  background: rgba(22, 163, 74, 0.3) !important;
+  border-color: rgba(134, 239, 172, 0.5) !important;
+  color: #fff !important;
+}
