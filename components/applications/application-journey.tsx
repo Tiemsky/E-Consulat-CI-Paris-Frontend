@@ -570,20 +570,20 @@ export function ApplicationJourney({
             />
             {app?.documents?.filter((d) => d.field_key === key).map((d) => (
               <div key={d.key}>
-              <div data-testid="document-saved" className="mt-2 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
+              <div data-testid="document-saved" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
                 <CheckCircle2 className="size-5 shrink-0 text-green-600" aria-hidden="true" />
-                <span className="flex-1 truncate text-sm font-medium text-green-700">{t("ex.form.documentSaved")}</span>
+                <span className="min-w-32 flex-1 text-sm font-semibold text-green-800">{t("ex.form.documentSaved")}</span>
                 <button
                   type="button"
                   aria-expanded={preview.activeKey === d.key}
                   onClick={() => (preview.activeKey === d.key ? preview.close() : void preview.show({ key: d.key, mime_type: d.mime_type ?? "" }))}
-                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline"
+                  className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-blue-700 hover:underline"
                 >
                   <Eye className="size-4" aria-hidden="true" />
                   {t("ex.form.view")}
                 </button>
                 {editable ? (
-                  <button type="button" disabled={pending} onClick={() => void deleteDocument(d.key)} className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline disabled:opacity-50">
+                  <button type="button" disabled={pending} onClick={() => void deleteDocument(d.key)} className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-red-700 hover:underline disabled:opacity-50">
                     <Trash2 className="size-4" aria-hidden="true" />
                     {t("ex.form.remove")}
                   </button>
@@ -886,7 +886,7 @@ export function ApplicationJourney({
                 type="button"
                 disabled={pending || step === 0}
                 onClick={() => setStep((s) => Math.max(0, s - 1))}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-500 px-6 py-3 font-medium text-white transition hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-400 bg-white px-6 py-3 font-medium text-gray-800 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 {t("ex.form.previous")}

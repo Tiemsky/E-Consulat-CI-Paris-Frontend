@@ -107,7 +107,12 @@
 .journey-progress [aria-current] { font-weight:600; color:var(--primary); }
 .journey-progress [aria-current] .journey-step-number { background:var(--primary); border-color:var(--primary); color:#fff; }
 .journey-progress [data-complete="true"] .journey-step-number { background:var(--secondary); color:var(--primary); }
-@media(max-width:640px) { .journey-progress { gap:16px; } .journey-progress li { flex-direction:column; align-items:start; min-width:112px; } }
+@media(max-width:640px) {
+  .journey-progress { gap:8px; align-items:center; overflow:visible; }
+  .journey-progress li { flex:none; min-width:0; }
+  .journey-progress li:not([aria-current]) > span:last-child { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .journey-progress li[aria-current] { flex:1; min-width:0; }
+}
 
 @media(max-width:639px) {
   .responsive-table, .responsive-table tbody { display:block; }
