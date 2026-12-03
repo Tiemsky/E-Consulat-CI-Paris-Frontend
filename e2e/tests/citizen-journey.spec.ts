@@ -118,7 +118,7 @@ test("prestation gratuite : dépôt direct, puis l'agent visualise les pièces",
   await page.goto("/dashboard/services");
   await page.getByRole("link", { name: /État civil/ }).click();
   await shot(page, "13-gratuit-catalogue");
-  await page.getByRole("button", { name: /Commencer/ }).first().click();
+  await page.getByRole("button", { name: /Transcription d.acte de décès/ }).click();
   await page.waitForURL(/\/dashboard\/applications\/[0-9a-z]+/);
 
   await page.getByLabel(/^Prénoms du défunt/).fill("Yao");

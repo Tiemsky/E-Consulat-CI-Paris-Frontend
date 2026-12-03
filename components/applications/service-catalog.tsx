@@ -72,6 +72,9 @@ function choices(
       const groups = subServices(item);
       if (item.configurations.length === 1)
         return branch(item.key, item.name_fr, item.configurations, href);
+      const [onlyGroup] = groups.size === 1 ? Array.from(groups.values()) : [];
+      if (onlyGroup)
+        return branch(item.key, item.name_fr, item.configurations, `${href}/${onlyGroup.key}`);
       return groups.size
         ? {
             key: item.key,
@@ -170,13 +173,14 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           .toLocaleLowerCase("fr")
           .includes(query.trim().toLocaleLowerCase("fr")),
       );
-  const backHref = sub && service ? `${root}/${service.key}` : service ? root : "/dashboard";
-  const backLabel = sub && service
+  const singleSub = Boolean(service && subServices(service).size === 1);
+  const backHref = sub && service && !singleSub ? `${root}/${service.key}` : service ? root : "/dashboard";
+  const backLabel = sub && service && !singleSub
     ? t("ex.service.backToService", { name: service.name_fr })
     : service
       ? t("ex.service.backToServices")
       : t("ex.sidebar.home");
-  const title = sub?.name_fr ?? service?.name_fr ?? t("ex.sidebar.services");
+  const title = (singleSub ? service?.name_fr : sub?.name_fr) ?? service?.name_fr ?? t("ex.sidebar.services");
   const subtitle = sub ? t("ex.operation.pageSubtitle") : t("ex.service.selectService");
 
   return (

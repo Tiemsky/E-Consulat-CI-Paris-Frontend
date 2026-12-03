@@ -55,7 +55,7 @@ type Field = {
   description_fr?: string;
   laravel_rules?: string[];
   conditional?: Condition;
-  options?: Array<{ value: string; label_fr?: string; label?: string }>;
+  options?: Array<{ value: string; label_fr?: string; label?: string; description_fr?: string; description_en?: string }>;
   sub_fields?: Field[];
 };
 type Step = {
@@ -66,6 +66,12 @@ type Step = {
   contributes_to_payload?: boolean;
   fields: Field[];
 };
+/** Mention de retrait propre au formulaire (ex. CNI : retrait après SMS ou WhatsApp du Consulat). */
+function pickupHelp(step: Step, locale: string): string | undefined {
+  const option = step.fields.find((field) => field.field_key === "delivery_type")?.options?.find((item) => item.value === "pickup");
+  return (locale === "en" ? option?.description_en : option?.description_fr) || undefined;
+}
+
 type Application = {
   key: string;
   status: string;
@@ -149,7 +155,7 @@ export function ApplicationJourney({
   applicationKey: string;
 }) {
   const { user, isCheckingSession, authenticatedRequest, authenticatedDownload } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [paymentOpen, setPaymentOpen] = useState(false);
   const preview = useDocumentPreview((documentKey) => authenticatedDownload(`/applications/${applicationKey}/documents/${documentKey}`));
@@ -646,7 +652,7 @@ export function ApplicationJourney({
   }
   const stepTitle = (s: Step) => s.title_fr ?? s.slug;
   const title =
-    config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? "Votre dossier consulaire";
+    [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" — ") || "Votre dossier consulaire";
   const lastStep = step >= total - 1;
   const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
@@ -807,7 +813,7 @@ export function ApplicationJourney({
                         onChange={(v) => setOptions({ ...options, delivery_type: v })}
                         options={[
                           ...(config?.pickup_available
-                            ? [{ value: "pickup", label: t("ex.delivery.pickup"), help: t("ex.delivery.pickupHelp"), icon: Building2 }]
+                            ? [{ value: "pickup", label: t("ex.delivery.pickup"), help: pickupHelp(current, locale) ?? t("ex.delivery.pickupHelp"), icon: Building2 }]
                             : []),
                           ...(config?.delivery_available
                             ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
