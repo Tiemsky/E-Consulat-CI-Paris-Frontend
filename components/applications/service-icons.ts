@@ -30,7 +30,7 @@ const iconRules: Array<{ pattern: RegExp; icon: LucideIcon }> = [
   { pattern: /voyage|laissez/, icon: Plane },
   { pattern: /attestation|certificat/, icon: FileCheck2 },
   { pattern: /autorisation/, icon: ShieldCheck },
-  { pattern: /nouvelle|premiere/, icon: FilePlus2 },
+  { pattern: /^(nouvelle|premiere)/, icon: FilePlus2 },
   { pattern: /renouvellement/, icon: RefreshCw },
   { pattern: /modification|mise a jour/, icon: PencilLine },
   { pattern: /duplicata|copie/, icon: Copy },
