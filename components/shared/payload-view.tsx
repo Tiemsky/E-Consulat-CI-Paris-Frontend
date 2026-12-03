@@ -1,0 +1,70 @@
+"use client";
+
+import { useI18n } from "@/components/i18n/locale-provider";
+import type { SchemaField, SchemaStep } from "@/lib/types";
+
+const hiddenTypes = new Set(["file", "image", "document", "upload", "signature"]);
+
+function fieldLabel(field: SchemaField): string {
+  return field.label_fr ?? field.label ?? field.field_key;
+}
+
+function optionLabel(field: SchemaField, value: unknown): string {
+  const option = field.options?.find((item) => item.value === value);
+  return option ? (option.label_fr ?? option.label ?? String(value)) : String(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function ValueView({ field, value }: { field: SchemaField; value: unknown }) {
+  const { t } = useI18n();
+
+  if (typeof value === "boolean") return <>{value ? t("common.yes") : t("common.no")}</>;
+  if (Array.isArray(value)) {
+    if (value.length > 0 && value.every(isRecord) && field.sub_fields?.length) {
+      return (
+        <ol className="space-y-2">
+          {value.map((row, index) => (
+            <li key={index} className="rounded-lg border border-[#e7ece5] bg-[#fbfcfa] p-3">
+              <FieldList fields={field.sub_fields ?? []} payload={row} />
+            </li>
+          ))}
+        </ol>
+      );
+    }
+    return <>{value.map((item) => optionLabel(field, item)).join(", ")}</>;
+  }
+  if (isRecord(value)) return <>{Object.values(value).map(String).join(" · ")}</>;
+  return <>{optionLabel(field, value)}</>;
+}
+
+function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record<string, unknown> }) {
+  const visible = fields.filter((field) => !hiddenTypes.has(field.type) && payload[field.field_key] !== undefined && payload[field.field_key] !== null && payload[field.field_key] !== "");
+
+  return (
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      {visible.map((field) => (
+        <div key={field.field_key} className="min-w-0">
+          <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-[#89948a]">{fieldLabel(field)}</dt>
+          <dd className="mt-1 break-words text-sm text-[#334a39]"><ValueView field={field} value={payload[field.field_key]} /></dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Affiche les informations déclarées par l'usager, regroupées par étape du formulaire. */
+export function PayloadView({ steps, payload }: { steps: SchemaStep[]; payload: Record<string, unknown> }) {
+  return (
+    <div className="space-y-6">
+      {steps.map((step) => (
+        <section key={step.slug}>
+          {step.title_fr ? <h3 className="mb-3 text-sm font-semibold text-[#2b4032]">{step.title_fr}</h3> : null}
+          <FieldList fields={step.fields} payload={payload} />
+        </section>
+      ))}
+    </div>
+  );
+}

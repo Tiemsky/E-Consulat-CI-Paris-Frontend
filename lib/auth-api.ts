@@ -26,6 +26,16 @@ export type ApiEnvelope<T> = {
   verification_required?: boolean;
 };
 
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export type RequestOptions = {
+  method?: HttpMethod;
+  body?: unknown;
+  accessToken?: string | null;
+  /** Appelé avec les en-têtes de réponse (ex. pour renouveler la session avant expiration). */
+  onResponseHeaders?: (headers: Headers) => void;
+};
+
 export class AuthApiError extends Error {
   constructor(
     message: string,
@@ -42,13 +52,18 @@ const apiBaseUrl = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002/api/v1"
 ).replace(/\/$/, "");
 
+function preferredLocale(): string {
+  if (typeof window === "undefined") return "fr";
+  try {
+    return window.localStorage.getItem("econsulat:locale") === "en" ? "en" : "fr";
+  } catch {
+    return "fr";
+  }
+}
+
 export async function authRequest<T>(
   path: string,
-  options: {
-    method?: "GET" | "POST" | "PUT";
-    body?: unknown;
-    accessToken?: string | null;
-  } = {},
+  options: RequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
   let response: Response;
 
@@ -61,6 +76,7 @@ export async function authRequest<T>(
         Accept: "application/json",
         ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         "X-Client-Type": "web",
+        "Accept-Language": preferredLocale(),
         ...(options.accessToken
           ? { Authorization: `Bearer ${options.accessToken}` }
           : {}),
@@ -75,6 +91,8 @@ export async function authRequest<T>(
       0,
     );
   }
+
+  options.onResponseHeaders?.(response.headers);
 
   const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<T>;
 
@@ -92,19 +110,26 @@ export async function authRequest<T>(
   return payload;
 }
 
-export async function authDownload(path: string, accessToken: string): Promise<Blob> {
+export async function authDownload(
+  path: string,
+  accessToken: string,
+  options: { method?: "GET" | "POST"; body?: unknown } = {},
+): Promise<Blob> {
   let response: Response;
 
   try {
     response = await fetch(`${apiBaseUrl}${path}`, {
-      method: "GET",
+      method: options.method ?? "GET",
       credentials: "include",
       cache: "no-store",
       headers: {
         Accept: "application/pdf, application/json",
         Authorization: `Bearer ${accessToken}`,
         "X-Client-Type": "web",
+        "Accept-Language": preferredLocale(),
+        ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch {
     throw new AuthApiError(

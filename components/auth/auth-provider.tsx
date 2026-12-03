@@ -9,15 +9,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { AuthApiError, authDownload, authRequest, type ApiEnvelope, type AuthSession, type AuthUser } from "@/lib/auth-api";
+import { AuthApiError, authDownload, authRequest, type ApiEnvelope, type AuthSession, type AuthUser, type HttpMethod } from "@/lib/auth-api";
 
 type AuthContextValue = {
   user: AuthUser | null;
   accessToken: string | null;
   isCheckingSession: boolean;
-  authenticatedRequest: <T>(path: string, options?: { method?: "GET" | "POST" | "PUT"; body?: unknown }) => Promise<ApiEnvelope<T>>;
-  authenticatedDownload: (path: string) => Promise<Blob>;
-  signIn: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  authenticatedRequest: <T>(path: string, options?: { method?: HttpMethod; body?: unknown }) => Promise<ApiEnvelope<T>>;
+  authenticatedDownload: (path: string, options?: { method?: "GET" | "POST"; body?: unknown }) => Promise<Blob>;
+  signIn: (email: string, password: string, rememberMe: boolean) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
   clearSession: () => void;
@@ -38,11 +38,29 @@ async function refreshSession(): Promise<AuthSession | undefined> {
   return refreshPromise;
 }
 
+/** Le back signale (`X-Token-Expires-Soon`) qu'il reste peu de temps : on renouvelle avant le premier 401. */
+function renewWhenExpiringSoon(headers: Headers): void {
+  if (headers.get("x-token-expires-soon") !== "true") return;
+  void refreshSession().then((session) => session && applyRefreshedSession?.(session)).catch(() => undefined);
+}
+
+let applyRefreshedSession: ((session: AuthSession) => void) | null = null;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const sessionVersion = useRef(0);
+
+  useEffect(() => {
+    applyRefreshedSession = (session) => {
+      setUser(session.user);
+      setAccessToken(session.access_token);
+    };
+    return () => {
+      applyRefreshedSession = null;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,16 +94,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(response.data.user);
       setAccessToken(response.data.access_token);
       setIsCheckingSession(false);
+      return response.data.user;
     },
     [],
   );
 
   const authenticatedRequest = useCallback(
-    async <T,>(path: string, options: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}) => {
+    async <T,>(path: string, options: { method?: HttpMethod; body?: unknown } = {}) => {
       if (!accessToken) throw new AuthApiError("Votre session a expiré. Reconnectez-vous.", 401);
 
       try {
-        return await authRequest<T>(path, { ...options, accessToken });
+        return await authRequest<T>(path, { ...options, accessToken, onResponseHeaders: renewWhenExpiringSoon });
       } catch (error) {
         if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
 
@@ -101,11 +120,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const authenticatedDownload = useCallback(
-    async (path: string): Promise<Blob> => {
+    async (path: string, options: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<Blob> => {
       if (!accessToken) throw new AuthApiError("Votre session a expiré. Reconnectez-vous.", 401);
 
       try {
-        return await authDownload(path, accessToken);
+        return await authDownload(path, accessToken, options);
       } catch (error) {
         if (!(error instanceof AuthApiError) || error.status !== 401) throw error;
 
@@ -114,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setUser(session.user);
         setAccessToken(session.access_token);
-        return authDownload(path, session.access_token);
+        return authDownload(path, session.access_token, options);
       }
     },
     [accessToken],

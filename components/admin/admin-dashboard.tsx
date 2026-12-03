@@ -1,0 +1,79 @@
+"use client";
+
+import { Banknote, FileText, UserCheck, UsersRound } from "lucide-react";
+import { useI18n } from "@/components/i18n/locale-provider";
+import { ErrorBanner, PageHeader, Panel, StatCard } from "@/components/shared/ui-kit";
+import { useApiResource } from "@/hooks/use-api-resource";
+import type { MessageKey } from "@/lib/i18n/messages";
+
+type AdminStats = {
+  period_days: number;
+  users: { total: number; active: number; by_role: Record<string, number> };
+  applications: { total: number; by_status: Record<string, number>; timeseries: Array<{ date: string; total: number }> };
+  revenue: { paid_count: number; by_currency: Record<string, number> };
+};
+
+function BreakdownList({ entries, label }: { entries: Array<[string, number]>; label: (key: string) => string }) {
+  const max = Math.max(1, ...entries.map(([, value]) => value));
+  return (
+    <ul className="space-y-3">
+      {entries.map(([key, value]) => (
+        <li key={key}>
+          <div className="mb-1 flex justify-between text-xs"><span className="font-medium text-[#475b4d]">{label(key)}</span><span className="font-semibold text-[#23392b]">{value}</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#eef2ec]"><div className="h-full rounded-full bg-[#16824a]" style={{ width: `${(value / max) * 100}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TimeSeries({ points }: { points: Array<{ date: string; total: number }> }) {
+  const { formatDate } = useI18n();
+  const max = Math.max(1, ...points.map((point) => point.total));
+  return (
+    <div role="img" aria-label="Dépôts de dossiers par jour" className="flex h-40 items-end gap-1">
+      {points.map((point) => (
+        <div key={point.date} title={`${formatDate(point.date)} : ${point.total}`} className="flex h-full min-w-0 flex-1 items-end">
+          <div className="w-full rounded-t bg-[#16824a]/80 transition hover:bg-[#087a43]" style={{ height: `${Math.max(point.total > 0 ? 6 : 2, (point.total / max) * 100)}%`, opacity: point.total === 0 ? 0.25 : 1 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function AdminDashboard() {
+  const { t } = useI18n();
+  const { data, loading, error, reload } = useApiResource<AdminStats>("/admin/stats/dashboard?days=30");
+  const revenue = Object.entries(data?.revenue.by_currency ?? {})
+    .map(([currency, minor]) => new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(minor / 100))
+    .join(" · ");
+
+  return (
+    <>
+      <PageHeader eyebrow={t("nav.administration")} title={t("admin.title")} description={t("admin.intro")} />
+      <ErrorBanner message={error} onRetry={() => void reload()} />
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t("admin.stats.users")} value={data?.users.total ?? 0} icon={<UsersRound />} loading={loading} />
+        <StatCard label={t("admin.stats.active")} value={data?.users.active ?? 0} icon={<UserCheck />} tone="blue" loading={loading} />
+        <StatCard label={t("admin.stats.applications")} value={data?.applications.total ?? 0} icon={<FileText />} tone="orange" loading={loading} />
+        <StatCard label={t("admin.stats.revenue")} value={revenue || "—"} icon={<Banknote />} loading={loading} />
+      </section>
+
+      <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Panel>
+          <div className="p-5">
+            <div className="mb-4 flex items-baseline justify-between"><h2 className="text-base font-semibold text-[#23392b]">{t("admin.stats.timeseries")}</h2><span className="text-xs text-[#879187]">{t("admin.stats.period", { days: data?.period_days ?? 30 })}</span></div>
+            <TimeSeries points={data?.applications.timeseries ?? []} />
+          </div>
+        </Panel>
+        <Panel>
+          <div className="space-y-6 p-5">
+            <div><h2 className="mb-3 text-base font-semibold text-[#23392b]">{t("admin.stats.byStatus")}</h2><BreakdownList entries={Object.entries(data?.applications.by_status ?? {})} label={(key) => t(`status.${key}` as MessageKey)} /></div>
+            <div><h2 className="mb-3 text-base font-semibold text-[#23392b]">{t("admin.stats.byRole")}</h2><BreakdownList entries={Object.entries(data?.users.by_role ?? {})} label={(key) => t(`role.${key}` as MessageKey)} /></div>
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}

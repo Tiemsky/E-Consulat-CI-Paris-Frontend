@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton, AuthField, FormAlert, FormSuccess, PasswordField } from "@/components/auth/auth-form";
+import { homeForRole } from "@/lib/roles";
 import { AuthApiError, firstFieldError } from "@/lib/auth-api";
 import { setSessionStorageValue, useSessionStorageValue } from "@/lib/session-storage";
 
@@ -25,8 +26,8 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await signIn(email.trim(), password, rememberMe);
-      router.push("/dashboard");
+      const signedInUser = await signIn(email.trim(), password, rememberMe);
+      router.push(homeForRole(signedInUser.role));
     } catch (caught) {
       if (caught instanceof AuthApiError && caught.verificationRequired) {
         setSessionStorageValue("econsulat.pending-email", email.trim());

@@ -25,6 +25,8 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton } from "@/components/auth/auth-form";
 import { NotificationMenu } from "@/components/dashboard/notification-menu";
+import { LanguageSwitcher } from "@/components/i18n/locale-provider";
+import { useRoleGuard } from "@/hooks/use-role-guard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -145,9 +147,7 @@ export function CitizenDashboard({ view = "overview" }: { view?: "overview" | "a
   const [bookingSlotKey, setBookingSlotKey] = useState<string | null>(null);
   const [appointmentError, setAppointmentError] = useState("");
 
-  useEffect(() => {
-    if (!isCheckingSession && !user) router.replace("/login");
-  }, [isCheckingSession, router, user]);
+  const allowed = useRoleGuard(["citizen"]);
 
   const loadDashboard = useCallback(async (page = 1) => {
     setLoading(true);
@@ -274,7 +274,7 @@ export function CitizenDashboard({ view = "overview" }: { view?: "overview" | "a
     }
   }
 
-  if (isCheckingSession || !user) {
+  if (isCheckingSession || !user || !allowed) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f7f8f2] px-4">
         <p role="status" className="inline-flex items-center gap-3 text-sm font-medium text-[#53675b]">
@@ -334,6 +334,7 @@ export function CitizenDashboard({ view = "overview" }: { view?: "overview" | "a
             <div><p className="hidden text-[10px] font-semibold uppercase tracking-[.14em] text-[#879187] sm:block">Consulat général de Côte d’Ivoire à Paris</p><p className="text-sm font-semibold text-[#263a2d] sm:mt-1">Espace usager</p></div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageSwitcher />
             <NotificationMenu />
             <Link href="/dashboard/security" aria-label="Paramètres de sécurité" title="Paramètres de sécurité" className="grid size-10 place-items-center rounded-xl border border-[#e3e7df] bg-white text-[#52675a] transition hover:bg-[#f5f8f3] hover:text-[#176039]"><Settings2 className="size-[18px]" /></Link>
             <span className="hidden h-8 w-px bg-[#e7e9e2] sm:block" />
