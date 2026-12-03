@@ -306,9 +306,8 @@ export function CitizenDashboard() {
         {filteredApplications.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="responsive-table w-full text-left text-sm"><caption className="sr-only">{t("ex.home.applications")}</caption>
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="bg-gray-50 text-sm text-muted-foreground">
                 <tr>
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.number")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.reference")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.service")}</th>
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{t("ex.table.subservice")}</th>
@@ -318,20 +317,19 @@ export function CitizenDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredApplications.map((application, index) => {
+                {filteredApplications.map((application) => {
                   const names = serviceNames(application, catalog);
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
-                      <td data-label={t("ex.table.number")} className="px-4 py-3 text-muted-foreground">{(currentPage - 1) * 15 + index + 1}</td>
-                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-xs text-gray-700">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
+                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
                       <td data-label={t("ex.table.service")} className="px-4 py-3 text-foreground">{names.service}</td>
                       <td data-label={t("ex.table.subservice")} className="px-4 py-3 text-gray-600">{names.subService}</td>
                       <td data-label={t("ex.table.status")} className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>
                       <td data-label={t("ex.table.submittedAt")} className="whitespace-nowrap px-4 py-3 text-gray-600">{application.submitted_at ? formatDate(application.submitted_at) : <span className="text-muted-foreground">{t("ex.table.notSubmitted")}</span>}</td>
                       <td data-label={t("ex.table.action")} className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <Link href={`/dashboard/applications/${application.key}`} className="btn-theme rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition">
+                          <Link href={`/dashboard/applications/${application.key}`} className="btn-theme inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white transition">
                             {editable ? t("ex.application.continue") : t("ex.application.view")}
                           </Link>
                           {application.status === "validated" ? (
@@ -353,8 +351,8 @@ export function CitizenDashboard() {
           <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">Page {currentPage} / {lastPage} · {totalCount}</p>
             <div className="flex gap-2">
-              <button type="button" disabled={loading || currentPage <= 1} onClick={() => void loadDashboard(currentPage - 1)} className="rounded-lg border-2 border-gray-300 px-3 py-1.5 text-xs font-medium disabled:opacity-50">{t("ex.form.previous")}</button>
-              <button type="button" disabled={loading || currentPage >= lastPage} onClick={() => void loadDashboard(currentPage + 1)} className="rounded-lg border-2 border-gray-300 px-3 py-1.5 text-xs font-medium disabled:opacity-50">{t("ex.form.next")}</button>
+              <button type="button" disabled={loading || currentPage <= 1} onClick={() => void loadDashboard(currentPage - 1)} className="min-h-10 rounded-lg border-2 border-gray-300 px-4 text-sm font-medium disabled:opacity-50">{t("ex.form.previous")}</button>
+              <button type="button" disabled={loading || currentPage >= lastPage} onClick={() => void loadDashboard(currentPage + 1)} className="min-h-10 rounded-lg border-2 border-gray-300 px-4 text-sm font-medium disabled:opacity-50">{t("ex.form.next")}</button>
             </div>
           </div>
         ) : null}
