@@ -21,7 +21,7 @@ function formatNotificationDate(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
-export function NotificationMenu() {
+export function NotificationMenu({ floating = false }: { floating?: boolean } = {}) {
   const { user, authenticatedRequest } = useAuth();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -97,7 +97,7 @@ export function NotificationMenu() {
 
   return (
     <div className="relative">
-      <Button type="button" variant="outline" size="icon" aria-label={unreadCount ? `Notifications, ${unreadCount} non lues` : "Notifications"} aria-expanded={open} onClick={toggleMenu} className="relative size-10 rounded-xl border-[#e3e7df] bg-white text-[#52675a]">
+      <Button type="button" variant="outline" size="icon" aria-label={unreadCount ? `Notifications, ${unreadCount} non lues` : "Notifications"} aria-expanded={open} onClick={toggleMenu} className={floating ? "relative size-12 rounded-full border-0 bg-(--theme-primary) text-white shadow-lg hover:bg-(--theme-primary) hover:brightness-110 hover:text-white" : "relative size-10 rounded-xl border-[#e3e7df] bg-white text-[#52675a]"}>
         <Bell className="size-[18px]" />
         {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#e8882e] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-[#fffefa]">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
       </Button>

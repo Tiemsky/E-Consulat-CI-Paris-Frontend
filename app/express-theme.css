@@ -29,7 +29,7 @@
 
 .ex-app button:not(:disabled) { cursor: pointer; }
 .ex-app button:disabled { cursor: not-allowed; }
-.ex-app a { text-decoration: none; color: inherit; }
+@layer base { .ex-app a { text-decoration: none; color: inherit; } }
 
 .ex-app .text-theme-primary-text,
 .ex-app .text-theme-accent-text,

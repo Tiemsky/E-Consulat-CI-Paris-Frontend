@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton } from "@/components/auth/auth-form";
@@ -547,6 +548,7 @@ export function ApplicationJourney({
         ) : field.type === "textarea" ? (
           <textarea
             id={`f-${key}`}
+            placeholder={label}
             disabled={!editable}
             rows={4}
             className="field-input resize-y"
@@ -556,6 +558,7 @@ export function ApplicationJourney({
         ) : (
           <input
             id={`f-${key}`}
+            placeholder={label}
             disabled={!editable}
             className="field-input"
             type={
@@ -588,8 +591,12 @@ export function ApplicationJourney({
   const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
   return (
-    <JourneyShell title={title} subtitle={app ? `${t("ex.table.reference")} : ${app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · ${statusLabel(app.status)}` : undefined}>
+    <JourneyShell bare title={title}>
       <div className="mx-auto max-w-5xl">
+        <Link href="/dashboard/services" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-theme-link hover:underline">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t("ex.common.back")}
+        </Link>
         {error ? (
           <p role="alert" className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             <CircleAlert className="size-5 shrink-0" aria-hidden="true" />
@@ -609,6 +616,12 @@ export function ApplicationJourney({
           </p>
         ) : (
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
+            <div className="border-theme mb-8 border-b-2 pb-6 text-center">
+              <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+              <p className="mt-2 text-sm text-gray-600">
+                {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · {statusLabel(app.status)}
+              </p>
+            </div>
             {app.status === "awaiting_payment" ? (
               <div className="mb-6 space-y-3">
                 <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-800">

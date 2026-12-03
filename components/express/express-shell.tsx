@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { FileText, Home, LayoutGrid, LoaderCircle, LogOut, Menu, User, X } from "lucide-react";
+import { ChevronDown, FileText, Globe, Home, LoaderCircle, LogOut, Menu, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { NotificationMenu } from "@/components/dashboard/notification-menu";
-import { LanguageSwitcher, useI18n } from "@/components/i18n/locale-provider";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { useRoleGuard } from "@/hooks/use-role-guard";
 
 const navigation = [
   { href: "/dashboard", labelKey: "ex.sidebar.home", icon: Home, exact: true },
-  { href: "/dashboard/services", labelKey: "ex.sidebar.services", icon: LayoutGrid, exact: false },
   { href: "/dashboard/applications", labelKey: "ex.sidebar.applications", icon: FileText, exact: false },
   { href: "/dashboard/security", labelKey: "ex.sidebar.profile", icon: User, exact: false },
 ] as const;
@@ -25,7 +24,7 @@ export function ExpressShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const allowed = useRoleGuard(["citizen"]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -57,9 +56,9 @@ export function ExpressShell({ children }: { children: ReactNode }) {
 
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col text-white shadow-xl transition-transform duration-300 lg:static lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
-        style={{ background: "linear-gradient(to bottom, var(--theme-sidebar-bg), color-mix(in srgb, var(--theme-sidebar-bg) 70%, black))" }}
+        style={{ background: "linear-gradient(to bottom, var(--theme-sidebar-bg), color-mix(in srgb, var(--theme-sidebar-bg) 86%, black))" }}
       >
-        <div className="flex items-center justify-between p-5">
+        <div className="flex items-center justify-between border-b border-white/15 p-5">
           <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="block w-full rounded-xl bg-white p-3 shadow-md">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/logo-ci.png" alt="Consulat général de Côte d’Ivoire à Paris" className="mx-auto h-12 w-auto object-contain" />
@@ -92,19 +91,27 @@ export function ExpressShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
 
-        <div className="space-y-3 border-t border-white/15 p-4">
-          <div className="flex items-center gap-3 rounded-lg bg-white/10 px-3 py-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-theme-icon">{user.name.trim().charAt(0).toLocaleUpperCase("fr-FR")}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{user.name}</span>
-              <span className="block truncate text-xs text-white/65">{user.email}</span>
-            </span>
-          </div>
+        <div className="border-t border-white/15">
+          <label className="relative flex items-center gap-3 px-6 py-4 text-sm text-white/90">
+            <Globe className="size-5" aria-hidden="true" />
+            <span className="sr-only">{t("common.language")}</span>
+            <select
+              value={locale}
+              onChange={(event) => setLocale(event.target.value === "en" ? "en" : "fr")}
+              className="w-full cursor-pointer appearance-none bg-transparent pr-6 text-sm outline-none [&>option]:text-gray-800"
+            >
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-6 size-4" aria-hidden="true" />
+          </label>
+        </div>
+        <div className="border-t border-white/15">
           <button
             type="button"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
-            className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white/90 transition hover:bg-white/10 disabled:opacity-60"
+            className="flex w-full items-center gap-3 px-6 py-4 text-sm text-white/90 transition hover:bg-white/10 disabled:opacity-60"
           >
             {signingOut ? <LoaderCircle className="size-5 animate-spin" /> : <LogOut className="size-5" aria-hidden="true" />}
             {t("ex.auth.logout")}
@@ -113,16 +120,15 @@ export function ExpressShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-6">
-          <button type="button" aria-label={t("shell.menu.open")} className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 lg:hidden" onClick={() => setMenuOpen(true)}>
+        <header className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 shadow-sm lg:hidden">
+          <button type="button" aria-label={t("shell.menu.open")} className="rounded-lg p-2 text-gray-700 hover:bg-gray-100" onClick={() => setMenuOpen(true)}>
             <Menu className="size-6" />
           </button>
-          <span className="hidden text-sm font-medium text-gray-500 lg:block">{t("ex.home.banner")}</span>
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <NotificationMenu />
-          </div>
+          <NotificationMenu />
         </header>
+        <div className="fixed right-6 top-4 z-30 hidden lg:block">
+          <NotificationMenu floating />
+        </div>
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto w-full max-w-[1400px]">{children}</div>
         </main>

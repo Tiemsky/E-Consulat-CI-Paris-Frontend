@@ -236,7 +236,7 @@ export function CitizenDashboard() {
     <ExpressShell>
       <div className="relative mb-8 overflow-hidden rounded-2xl shadow-md">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/banner-ci.png" alt={t("ex.home.banner")} className="h-40 w-full object-cover sm:h-52 lg:h-60" />
+        <img src="/images/banner-ci.png" alt={t("ex.home.banner")} className="h-auto w-full" />
       </div>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -258,7 +258,7 @@ export function CitizenDashboard() {
 
       <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 border-b border-gray-200 p-4 sm:p-5">
-          <div className="relative">
+          <div className="relative sm:ml-auto sm:w-96">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
             <input aria-label={t("ex.common.search")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("ex.common.search")} className="field-input pl-10!" />
           </div>

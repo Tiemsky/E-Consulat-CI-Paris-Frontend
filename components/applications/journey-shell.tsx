@@ -1,9 +1,9 @@
 import { ExpressPageTitle, ExpressShell } from "@/components/express/express-shell";
 
-export function JourneyShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+export function JourneyShell({ title, subtitle, bare = false, children }: { title: string; subtitle?: string; bare?: boolean; children: React.ReactNode }) {
   return (
     <ExpressShell>
-      <ExpressPageTitle title={title} subtitle={subtitle} />
+      {bare ? null : <ExpressPageTitle title={title} subtitle={subtitle} />}
       {children}
     </ExpressShell>
   );
