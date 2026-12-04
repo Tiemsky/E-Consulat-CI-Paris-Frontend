@@ -29,7 +29,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AppShell allowedRoles={["agent", "supervisor"]} sections={sections} securityHref="/dashboard/security">
+    <AppShell allowedRoles={["agent", "supervisor"]} sections={sections} securityHref="/profile">
       {children}
     </AppShell>
   );

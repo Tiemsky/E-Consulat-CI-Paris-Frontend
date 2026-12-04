@@ -19,7 +19,7 @@ const citizenSections: ShellNavSection[] = [{ titleKey:"ex.sidebar.mainMenu",ite
   {href:"/dashboard",labelKey:"ex.sidebar.home",icon:Home,exact:true},
   {href:"/dashboard/services",labelKey:"ex.sidebar.services",icon:FolderOpen},
   {href:"/dashboard/applications",labelKey:"ex.sidebar.applications",icon:FileText},
-  {href:"/dashboard/security",labelKey:"ex.sidebar.profile",icon:User},
+  {href:"/profile",labelKey:"ex.sidebar.profile",icon:User},
 ]}];
 
 export function ExpressShell({children,allowedRoles=["citizen"],sections=citizenSections}:{children:ReactNode;allowedRoles?:readonly UserRole[];sections?:ShellNavSection[]}) {

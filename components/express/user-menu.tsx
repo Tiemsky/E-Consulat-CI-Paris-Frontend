@@ -68,7 +68,7 @@ export function UserMenu({ user, onSignOut, signingOut }: UserMenuProps) {
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             <p className="mt-1 text-xs font-medium text-(--theme-primary)">{role}</p>
           </div>
-          <Link role="menuitem" href="/dashboard/security" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 px-4 text-sm text-gray-800 hover:bg-gray-50">
+          <Link role="menuitem" href="/profile" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 px-4 text-sm text-gray-800 hover:bg-gray-50">
             <UserRound className="size-4" aria-hidden="true" />{t("shell.profile")}
           </Link>
           <button role="menuitem" type="button" disabled={signingOut} onClick={onSignOut} className="flex min-h-11 w-full items-center gap-3 border-t border-gray-100 px-4 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-60">

@@ -190,11 +190,12 @@ export function Pagination({ page, lastPage, onChange, total, pageSize, onPageSi
 export const inputClass =
   "h-12 w-full rounded-md border border-input bg-white px-3.5 text-sm outline-none transition placeholder:text-muted-foreground focus:border-(--theme-primary) focus:ring-4 focus:ring-(--theme-primary)/20";
 
-export function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
     <label htmlFor={htmlFor} className="block text-xs font-semibold text-gray-700">
       {label}
       <span className="mt-1.5 block">{children}</span>
+      {hint ? <span className="mt-1 block text-xs font-normal text-muted-foreground">{hint}</span> : null}
     </label>
   );
 }
