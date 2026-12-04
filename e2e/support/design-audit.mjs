@@ -11,10 +11,10 @@ const base=process.env.DESIGN_BASE_URL??'http://127.0.0.1:3105';
 const out=path.resolve(process.env.DESIGN_EVIDENCE_DIR??'e2e/design-results');await fs.mkdir(out,{recursive:true});
 const config={key:'fixture-config',slug:'certificate',status:'active',application_mode:'internal',form_url:'/fixture',service:{name_fr:'État civil'},operation:{name_fr:'Certificat consulaire'},payment_enabled:false};
 const application={key:'fixtureapplication01',service_configuration_key:config.key,status:'draft',payload:{},documents:[],speed_type:'normal',delivery_type:'pickup',applicant_capacity:'self',form_schema:{steps:[{slug:'details',title_fr:'Vos informations',fields:[{field_key:'first_names',type:'text',label_fr:'Prénoms',validation:{isRequired:true},column_span:6},{field_key:'family_name',type:'text',label_fr:'Nom',column_span:6}]},{slug:'documents',title_fr:'Pièces justificatives',fields:[]}]}};
-const results=[];let role='citizen',mode='normal',unknown=[];
+const results=[];let mode='normal',unknown=[];
 const browser=await chromium.launch();
 async function contextFor(r='citizen',authenticated=true){
- role=r;mode='normal';const context=await browser.newContext({locale:'fr-FR',reducedMotion:'reduce'});
+ mode='normal';const context=await browser.newContext({locale:'fr-FR',reducedMotion:'reduce'});
  await context.route('**/api/v1/**',async route=>{
   const request=route.request(),url=new URL(request.url()),endpoint=url.pathname.split('/api/v1')[1];let data=[],status=200,message;
   if(endpoint==='/auth/refresh-token'){
