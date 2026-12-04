@@ -5,6 +5,9 @@ import { ArrowRight, ArrowUpRight, ChevronRight, Menu } from "lucide-react";
 import { iconForLabel } from "@/components/applications/service-icons";
 import { fetchPublicFamilies } from "@/lib/public-catalog";
 
+// The catalogue is read from the API at request time (its address comes from the host environment, not the build).
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const families = await fetchPublicFamilies();
   return (

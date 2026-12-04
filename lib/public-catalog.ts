@@ -4,7 +4,8 @@ export type PublicFamily = { slug: string; name: string; kind: "operations" | "p
 
 type ApiService = { slug: string; name_fr: string; configurations?: Array<{ sub_service?: { slug: string } }> };
 
-const apiBaseUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002/api/v1").replace(/\/$/, "");
+// Server-side calls cannot use the relative /api/v1 of the browser: API_INTERNAL_URL is an absolute address read at runtime.
+const apiBaseUrl = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002/api/v1").replace(/\/$/, "");
 
 /**
  * Familles de démarches publiées par l'API (les mêmes que dans l'espace connecté). Retourne `null` quand l'API
