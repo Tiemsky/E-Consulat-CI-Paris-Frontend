@@ -1,0 +1,4 @@
+# Reviewed false positive, expires 2027-06-30: 'fixtureapplication01' is a fake application key
+# in the design audit fixture (e2e/support/design-audit.mjs), not a credential.
+0c86a4fd79f3f3699d1598b1869c87601f20ab15:e2e/support/design-audit.mjs:generic-api-key:13
+/repo/e2e/support/design-audit.mjs:generic-api-key:13

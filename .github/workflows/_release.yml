@@ -1,0 +1,194 @@
+name: Release (SSM)
+
+# Reusable: build → scan → push (once per commit) → deploy through AWS SSM.
+# No SSH, no inbound port, no long-lived AWS key: GitHub OIDC → short-lived role.
+#
+# Repository variables : APP_NAME, AWS_REGION, ECR_REPOSITORY, AWS_BUILD_ROLE_ARN
+# Environment variables: AWS_DEPLOY_ROLE_ARN   (in "staging" and "production")
+# No GitHub secrets are needed in this mode.
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }     # staging | production
+      action: { type: string, default: deploy }          # deploy | rollback
+      migrate: { type: boolean, default: true }
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    if: inputs.action == 'deploy'
+    name: Build, scan, push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REPO: ${{ vars.ECR_REPOSITORY }}
+      SHA: ${{ github.sha }}
+    steps:
+      # Fail fast with an actionable message instead of "Input required and not supplied: aws-region".
+      - name: Check pipeline configuration (repository variables)
+        env:
+          APP_NAME: ${{ vars.APP_NAME }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          AWS_BUILD_ROLE_ARN: ${{ vars.AWS_BUILD_ROLE_ARN }}
+        run: |
+          bad=0
+          need() {  # need NAME REGEX WHERE - these are variables, never secrets: values may be shown
+            local v="${!1:-}"
+            if [ -z "$v" ]; then echo "::error title=Missing variable $1::$1 is not set. Set it in $3."; bad=1
+            elif ! [[ "$v" =~ $2 ]]; then echo "::error title=Invalid variable $1::$1='$v' has an unexpected format. Expected in $3."; bad=1; fi
+          }
+          REPO_VARS="Settings → Secrets and variables → Actions → Variables (deploy/SETUP.md §4)"
+          need APP_NAME '^[a-z][a-z0-9-]{1,40}$' "$REPO_VARS"
+          need AWS_REGION '^[a-z]{2}(-gov|-iso[a-z]*)?-[a-z]+-[0-9]+$' "$REPO_VARS"
+          need ECR_REPOSITORY '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com(\.cn)?/[a-z0-9._/-]+$' "$REPO_VARS - output RepositoryUri of the <app>-cicd-shared stack (§2)"
+          need AWS_BUILD_ROLE_ARN '^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$' "$REPO_VARS - output BuildRoleArn of the <app>-cicd-shared stack (§2)"
+          if [ "$bad" = 0 ] && [[ "$ECR_REPOSITORY" != *".dkr.ecr.$AWS_REGION."* ]]; then
+            echo "::error title=Region mismatch::ECR_REPOSITORY is not in AWS_REGION=$AWS_REGION."; bad=1
+          fi
+          if [ "$bad" != 0 ]; then
+            echo "### ❌ Pipeline not configured - see deploy/SETUP.md (nothing was built or deployed)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "configuration OK"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+          role-session-name: gh-build-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Registry login + already-built check
+        id: check
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+          name="${REPO#*/}"
+          if aws ecr describe-images --repository-name "$name" --image-ids imageTag="$SHA" >/dev/null 2>&1 \
+          && aws ecr describe-images --repository-name "$name" --image-ids imageTag="release-$SHA" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"; echo "image $SHA already in ECR (immutable) - reusing it"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.check.outputs.exists == 'false'
+
+      - name: Build image
+        if: steps.check.outputs.exists == 'false'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          push: false
+          provenance: false
+          tags: ${{ env.REPO }}:${{ env.SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # apk upgrade runs in the base stage: both stages must skip the cache, or Trivy flags CVEs that are already fixed.
+          no-cache-filters: base,runner
+
+      # Fail on fixable HIGH/CRITICAL OS + library CVEs. Reviewed exceptions: .trivyignore (with expiry comment).
+      - name: Image scan (Trivy)
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          ignore=""; [ -f .trivyignore ] && ignore="--ignorefile /src/.trivyignore"
+          # shellcheck disable=SC2086
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src:ro" \
+            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress $ignore "$REPO:$SHA"
+
+      - name: Build release bundle + push both
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          docker build -f deploy/Dockerfile.release -t "$REPO:release-$SHA" deploy/
+          docker push "$REPO:$SHA"
+          docker push "$REPO:release-$SHA"
+
+  deploy:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    name: ${{ inputs.action }} → ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # The environment gates AWS access: the deploy role trusts only
+    # repo:<owner>/<repo>:environment:<env>, and "production" requires a reviewer.
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: release-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      # Also the only check on a rollback (the build job is skipped then).
+      - name: Check pipeline configuration (repository + environment variables)
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          bad=0
+          need() {  # need NAME REGEX WHERE - these are variables, never secrets: values may be shown
+            local v="${!1:-}"
+            if [ -z "$v" ]; then echo "::error title=Missing variable $1::$1 is not set. Set it in $3."; bad=1
+            elif ! [[ "$v" =~ $2 ]]; then echo "::error title=Invalid variable $1::$1='$v' has an unexpected format. Expected in $3."; bad=1; fi
+          }
+          need APP_NAME '^[a-z][a-z0-9-]{1,40}$' "Settings → Secrets and variables → Actions → Variables (deploy/SETUP.md §4)"
+          need AWS_REGION '^[a-z]{2}(-gov|-iso[a-z]*)?-[a-z]+-[0-9]+$' "Settings → Secrets and variables → Actions → Variables (deploy/SETUP.md §4)"
+          need AWS_DEPLOY_ROLE_ARN '^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$' \
+            "Settings → Environments → $ENVIRONMENT → Environment variables (deploy/SETUP.md §4) - output DeployRoleArn of the <app>-cicd-$ENVIRONMENT stack (§3)"
+          if [ "$bad" != 0 ]; then
+            echo "### ❌ Pipeline not configured for $ENVIRONMENT - see deploy/SETUP.md (nothing was deployed)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "configuration OK for $ENVIRONMENT"
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: gh-deploy-${{ inputs.environment }}-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Run the release document on the tagged instances
+        env:
+          APP: ${{ vars.APP_NAME }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          ACTION: ${{ inputs.action }}
+          MIGRATE: ${{ inputs.migrate }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag=""; [ "$ACTION" = deploy ] && tag="$SHA"
+          actor="$(printf '%s' "$GITHUB_ACTOR" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-64)"
+          params="$(jq -nc --arg a "$ACTION" --arg t "$tag" --arg m "$MIGRATE" --arg u "$actor" \
+                    '{Action:[$a],ImageTag:[$t],Migrate:[$m],Actor:[$u]}')"
+          cmd="$(aws ssm send-command \
+                  --document-name "$APP-$ENVIRONMENT-release" \
+                  --targets "Key=tag:Deploy-$APP-$ENVIRONMENT,Values=true" \
+                  --parameters "$params" \
+                  --max-concurrency 1 --max-errors 0 --timeout-seconds 900 \
+                  --cloud-watch-output-config CloudWatchOutputEnabled=true \
+                  --comment "$GITHUB_REPOSITORY run $GITHUB_RUN_ID" \
+                  --query Command.CommandId --output text)"
+          echo "SSM command $cmd"
+          status=Pending
+          for _ in $(seq 1 180); do
+            sleep 5
+            read -r status count < <(aws ssm list-commands --command-id "$cmd" \
+              --query 'Commands[0].[Status,TargetCount]' --output text)
+            case "$status" in Success|Failed|Cancelled|TimedOut) break;; esac
+          done
+          # list-command-invocations truncates output at 2500 characters; get-command-invocation returns up to 24000.
+          for id in $(aws ssm list-command-invocations --command-id "$cmd" --query 'CommandInvocations[].InstanceId' --output text); do
+            aws ssm get-command-invocation --command-id "$cmd" --instance-id "$id" --output json \
+              | jq -r '"=== \(.InstanceId) [\(.Status)]\n\(.StandardOutputContent)\n--- stderr\n\(.StandardErrorContent)"'
+          done
+          [ "${count:-0}" -gt 0 ] || { echo "::error::no instance tagged Deploy-$APP-$ENVIRONMENT=true is online in SSM"; exit 1; }
+          [ "$status" = Success ] || { echo "::error::release $ACTION ended with status $status"; exit 1; }
+          { echo "### $ACTION → $ENVIRONMENT"; echo "commit \`$SHA\` · SSM command \`$cmd\` · $count instance(s)"; } >> "$GITHUB_STEP_SUMMARY"
