@@ -63,15 +63,21 @@ Avec la même origine, l'usager se connecte sur le domaine du frontend :
 `SESSION_DOMAIN` reste vide : le cookie est propre au domaine du frontend. Le webhook Stripe garde le domaine `api.`.
 
 ## 4. GitHub (par une personne autorisée)
-Variables du dépôt : `APP_NAME=econsulat-paris-frontend`, `AWS_REGION=us-east-1`, `ECR_REPOSITORY`, `AWS_BUILD_ROLE_ARN`.
+Variables du dépôt : `APP_NAME=econsulat-paris-frontend`, `AWS_REGION=us-east-1`, `ECR_REPOSITORY` (**l'URI complète**, sortie `RepositoryUri` de la pile partagée, par exemple
+`123456789012.dkr.ecr.us-east-1.amazonaws.com/econsulat-paris-frontend`, pas le nom seul), `AWS_BUILD_ROLE_ARN`.
 Environnements `staging` et `production` : `AWS_DEPLOY_ROLE_ARN` (sorties des piles de l'étape 1). Sur `production`,
 activer les relecteurs requis (le dépôt étant public, ils sont disponibles). Poser les variables **avant** la première
 fusion : un déploiement lancé trop tôt échoue.
 
 ## 5. Serveur (session SSM, depuis une copie de `deploy/`)
     sudo deploy/bootstrap.sh --app econsulat-paris-frontend --env <env> --mode ssm --registry ecr \
-      --image-repo <ECR_REPOSITORY> --region us-east-1 --proxy apache --framework generic \
-      --blue-port <PORT_BLEU> --green-port <PORT_VERT>
+      --image-repo <URI_ECR_COMPLETE> --region us-east-1 --proxy apache --framework generic \
+      --blue-port <PORT_BLEU> --green-port <PORT_VERT> --env-file-gid 65533
+
+`--image-repo` prend l'URI complète (registre et dépôt). `--env-file-gid 65533` : l'utilisateur `nextjs` de l'image a pour
+groupe `nogroup` (65533), pas `www-data` ; sans cette valeur, le déploiement échoue sur `cannot resolve the group` puis
+sur `/app/.env is not readable`. Le `.env` du frontend ne contient que `API_INTERNAL_URL`. Vérifier la valeur avec
+`docker run --rm --entrypoint id <image> -g nextjs`.
 
 ## 6. DNS, serveur web, certificat
 Faire pointer le domaine du frontend vers le serveur de l'environnement. Modules Apache nécessaires :
@@ -91,7 +97,13 @@ Faire pointer le domaine du frontend vers le serveur de l'environnement. Modules
     </VirtualHost>
 
     sudo a2ensite econsulat-paris-frontend && sudo apache2ctl configtest && sudo systemctl reload apache2
-    sudo certbot --apache -d <domaine du frontend> --redirect
+    sudo certbot certonly --webroot -w /var/www/acme -d <domaine du frontend>
+
+Sur un serveur partagé, Apache sert déjà d'autres sites : publier d'abord le bloc `*:80` seul (avec
+`Alias /.well-known/acme-challenge/ /var/www/acme/.well-known/acme-challenge/` et la redirection HTTPS), recharger,
+obtenir le certificat par `--webroot`, puis ajouter le bloc `*:443` ci-dessus avec `SSLCertificateFile` et
+`SSLCertificateKeyFile` vers `/etc/letsencrypt/live/<domaine>/`. Cela évite que `certbot --apache` réécrive la
+configuration des autres sites, et un certificat absent empêcherait le rechargement d'Apache.
 
 Les lignes `ProxyPass /api/` doivent rester **avant** le `Include` (qui relaie `/` vers le frontend).
 Le relais passe par le domaine de l'API, donc il suit tout seul les bascules blue/green de l'API.
