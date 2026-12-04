@@ -1,5 +1,7 @@
 export type AuthUser = {
   name: string;
+  first_name?: string | null;
+  last_name?: string | null;
   email: string;
   email_verified: boolean;
   role: string;

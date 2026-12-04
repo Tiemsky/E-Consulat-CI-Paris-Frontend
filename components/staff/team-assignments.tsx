@@ -93,7 +93,7 @@ export function TeamAssignments() {
           <form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
             <Field label={`${t("staff.team.service")} / ${t("staff.team.sub-service")}`} htmlFor="team-scope">
               <select id="team-scope" value={scopeId} onChange={(event) => { setScopeId(event.target.value); setMessage(""); }} className={inputClass}>
-                <option value="">—</option>
+                <option value="">-</option>
                 {scopes.map((item) => <option key={`${item.kind}:${item.key}`} value={`${item.kind}:${item.key}`}>{item.label}</option>)}
               </select>
             </Field>

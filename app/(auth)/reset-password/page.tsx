@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { PasswordChecklist, PasswordMismatch } from "@/components/auth/password-checklist";
+import { canSubmitPassword } from "@/lib/password-rules";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AsyncButton, FormAlert, FormSuccess, OtpField, PasswordField } from "@/components/auth/auth-form";
 import { authRequest, AuthApiError } from "@/lib/auth-api";
@@ -99,9 +101,11 @@ export default function ResetPasswordPage() {
       ) : (
         <form onSubmit={handleReset} className="space-y-5">
           {localError ? <FormAlert>{localError}</FormAlert> : null}
-          <PasswordField label="Nouveau mot de passe" name="password" autoComplete="new-password" value={password} onChange={setPassword} minLength={10} hint="10 caractères minimum." />
+          <PasswordField label="Nouveau mot de passe" name="password" autoComplete="new-password" value={password} onChange={setPassword} minLength={10} />
           <PasswordField label="Confirmer le mot de passe" name="password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} minLength={10} />
-          <AsyncButton pending={pendingAction === "reset"} pendingLabel="Mise à jour…" disabled={pendingAction !== null}>Enregistrer le nouveau mot de passe</AsyncButton>
+          <PasswordMismatch password={password} confirmation={confirmation} />
+          <PasswordChecklist value={password} />
+          <AsyncButton pending={pendingAction === "reset"} pendingLabel="Mise à jour…" disabled={pendingAction !== null || !canSubmitPassword(password, confirmation)}>Enregistrer le nouveau mot de passe</AsyncButton>
         </form>
       )}
     </AuthShell>

@@ -147,7 +147,7 @@ export function InvitationManagement() {
                     <td className="px-4 py-3 tabular-nums text-muted-foreground">{firstNumber + index + 1}</td>
                     <td className="px-3 py-3 font-medium text-gray-900">{invitation.email}</td>
                     <td className="px-3 py-3">{t(`role.${invitation.role}` as MessageKey)}</td>
-                    <td className="px-3 py-3 text-gray-700">{invitation.invited_by?.name ?? "—"}<span className="block text-xs text-muted-foreground">{t("inv.col.sent")} {invitation.created_at ? formatDate(invitation.created_at) : "—"}</span></td>
+                    <td className="px-3 py-3 text-gray-700">{invitation.invited_by?.name ?? "-"}<span className="block text-xs text-muted-foreground">{t("inv.col.sent")} {invitation.created_at ? formatDate(invitation.created_at) : "-"}</span></td>
                     <td className="whitespace-nowrap px-3 py-3 text-gray-700">{formatDate(tab === "accepted" ? invitation.accepted_at : invitation.expires_at, { dateStyle: "short", timeStyle: "short" })}</td>
                     {tab !== "accepted" ? (
                       <td className="px-3 py-3">

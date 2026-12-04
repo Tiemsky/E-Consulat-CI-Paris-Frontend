@@ -63,9 +63,9 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
         return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));
       },
       formatDate: (input, options = { day: "numeric", month: "short", year: "numeric" }) => {
-        if (!input) return "—";
+        if (!input) return "-";
         const date = new Date(input);
-        return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(intlLocale, options).format(date);
+        return Number.isNaN(date.getTime()) ? "-" : new Intl.DateTimeFormat(intlLocale, options).format(date);
       },
     };
   }, [locale, setLocale]);

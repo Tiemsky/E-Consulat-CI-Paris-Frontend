@@ -661,7 +661,7 @@ export function ApplicationJourney({
   }
   const stepTitle = (s: Step) => s.title_fr ?? s.slug;
   const title =
-    [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" — ") || "Votre dossier consulaire";
+    [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" - ") || "Votre dossier consulaire";
   const lastStep = step >= total - 1;
   const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
@@ -711,7 +711,7 @@ export function ApplicationJourney({
             {app.status === "awaiting_payment" ? (
               <div className="mb-6 space-y-3">
                 <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-800">
-                  {t("ex.payment.pendingTitle")} — {t("ex.payment.pendingBody")}
+                  {t("ex.payment.pendingTitle")} - {t("ex.payment.pendingBody")}
                 </p>
                 <ApplicationPayment
                   resume

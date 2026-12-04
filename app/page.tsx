@@ -13,7 +13,7 @@ export default async function Home() {
       <div className="public-masthead"><div className="public-container">République de Côte d’Ivoire <span>Union · Discipline · Travail</span></div></div>
       <header className="public-header">
         <div className="public-container public-nav">
-          <Link href="/" aria-label="e-Consulat Paris — accueil" className="public-brand"><Image src="/images/logo-consulat-paris.png" alt="Consulat général de Côte d’Ivoire à Paris" width={190} height={60} priority /><span>e-Consulat<span>Votre espace de démarches</span></span></Link>
+          <Link href="/" aria-label="e-Consulat Paris - accueil" className="public-brand"><Image src="/images/logo-consulat-paris.png" alt="Consulat général de Côte d’Ivoire à Paris" width={190} height={60} priority /><span>e-Consulat<span>Votre espace de démarches</span></span></Link>
           <nav aria-label="Navigation principale"><a href="#demarches">Les démarches</a><a href="#parcours">Préparer ma demande</a></nav>
           <div className="public-nav-actions">
             <Link href="/login" className="design-button">Mon espace <ArrowUpRight size={17} aria-hidden="true" /></Link>
@@ -24,8 +24,8 @@ export default async function Home() {
       <main id="contenu" tabIndex={-1}>
         <section className="public-hero">
           <div className="public-container public-hero-grid">
-            <div><p className="design-eyebrow">Côte d’Ivoire · Paris</p><h1>Le consulat,<br /><em>à vos côtés.</em></h1><p className="public-lead">Vos démarches consulaires, de la préparation au suivi. Retrouvez vos documents et vos prochaines étapes dans un même espace.</p><div className="public-actions"><Link href="/dashboard/services" className="design-button">Commencer une démarche <ArrowRight size={18} aria-hidden="true" /></Link><Link href="/login" className="design-text-link">Suivre ma demande <ChevronRight size={17} aria-hidden="true" /></Link></div><p className="public-note">Vous n’avez pas encore de compte ? <Link href="/register">Créer mon espace</Link></p></div>
-            <aside className="public-guide" aria-labelledby="guide-title"><div className="public-guide-head"><span className="design-eyebrow">Avant de commencer</span><span className="public-guide-index" aria-hidden="true">01—03</span></div><h2 id="guide-title">Une demande<br />bien préparée.</h2><ol>{[
+            <div><p className="design-eyebrow">Côte d’Ivoire · Paris</p><h2>Le consulat, <em>à vos côtés</em></h2><p className="public-lead">Vos démarches consulaires, de la préparation au suivi. Retrouvez vos documents et vos prochaines étapes dans un même espace.</p><div className="public-actions"><Link href="/dashboard/services" className="design-button">Commencer une démarche <ArrowRight size={18} aria-hidden="true" /></Link><Link href="/login" className="design-text-link">Suivre ma demande <ChevronRight size={17} aria-hidden="true" /></Link></div><p className="public-note">Vous n’avez pas encore de compte ? <Link href="/register">Créer mon espace</Link></p></div>
+            <aside className="public-guide" aria-labelledby="guide-title"><div className="public-guide-head"><span className="design-eyebrow">Avant de commencer</span><span className="public-guide-index" aria-hidden="true">01-03</span></div><h2 id="guide-title">Une demande<br />bien préparée.</h2><ol>{[
               ["Choisir la bonne démarche", "Consultez les services disponibles et leurs conditions."],
               ["Rassembler vos documents", "Préparez les informations et justificatifs demandés."],
               ["Retrouver votre suivi", "Consultez l’avancement et les actions à effectuer."],

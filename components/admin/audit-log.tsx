@@ -146,7 +146,7 @@ export function AuditLog() {
                     <td className="px-4 py-3 tabular-nums text-muted-foreground">{firstNumber + index + 1}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-gray-600">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="px-3 py-3"><span className="font-semibold text-gray-900">{describeAuditAction(t, entry.action)}</span><span className="block font-mono text-xs text-muted-foreground">{entry.action}</span></td>
-                    <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "—"}<span className="block text-xs text-muted-foreground">{entry.actor?.email}</span></td>
+                    <td className="px-3 py-3 text-gray-800">{entry.actor?.name ?? "-"}<span className="block text-xs text-muted-foreground">{entry.actor?.email}</span></td>
                     <td className="px-3 py-3 text-xs text-gray-600">{entry.target_type}<span className="block font-mono">{entry.target_key}</span></td>
                     <td className="px-3 py-3 text-right"><Button type="button" variant="outline" size="sm" onClick={() => setDetail(entry)}>{t("audit.detail")}</Button></td>
                   </tr>
@@ -164,7 +164,7 @@ export function AuditLog() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="audit-detail-title" className="text-xl font-bold text-gray-900">{describeAuditAction(t, detail.action)}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{formatDate(detail.created_at, { dateStyle: "long", timeStyle: "short" })} · {detail.actor?.name ?? "—"} · {detail.target_type} <span className="font-mono">{detail.target_key}</span></p>
+                <p className="mt-1 text-sm text-muted-foreground">{formatDate(detail.created_at, { dateStyle: "long", timeStyle: "short" })} · {detail.actor?.name ?? "-"} · {detail.target_type} <span className="font-mono">{detail.target_key}</span></p>
               </div>
               <button type="button" onClick={() => setDetail(null)} aria-label={t("audit.detail.close")} className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-gray-100"><X className="size-5" aria-hidden /></button>
             </div>

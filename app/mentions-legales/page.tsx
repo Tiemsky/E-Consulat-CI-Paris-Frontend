@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { consulate } from "@/lib/consulate";
 
-export const metadata: Metadata = { title: "Mentions légales — e-Consulat Paris" };
+export const metadata: Metadata = { title: "Mentions légales - e-Consulat Paris" };
 
 export default function LegalNoticePage() {
   return (

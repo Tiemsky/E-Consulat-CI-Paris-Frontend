@@ -1,4 +1,4 @@
-# Product Design Contract — e-Consulat Paris
+# Product Design Contract - e-Consulat Paris
 
 Version: 1.0, 2026-12-03. Scope: total frontend redesign authorized by the user on feat/express54-journey. Toolkit: ../design-engineering, master plus all twelve specialist skills loaded. Government profile. No product backend, authorization, payment or API changes.
 
@@ -13,7 +13,7 @@ Institutional, composed, warm and task-led. Ivory canvas, deep green navigation,
 Canvas #f6f7f4; surface #ffffff; secondary surface #edf2ee; primary text #192f27; secondary #52645c; muted #5d6c65; border #b7c5bc; brand #145c40; on-brand #ffffff; strong green #123d2d; focus #a84b12; orange accent #d86c26 (decorative only on light); success #17603e; warning #89500c; error #aa3029; information #28597d. Existing status labels retain their meanings. Light theme is the supported presentation; do not infer dark-mode validation.
 
 ## Typography
-Existing local Futura Book/Medium/Bold for consistent identity and Latin language coverage, with system sans fallback. Avoid network font dependencies. Body 16px, controls 14–16px, supporting text 13–14px, section headings 20–28px, public display 40–72px with content-driven wrapping. Numeric data uses tabular numerals. No animated gradient text. Font use is contextual and retained from product assets.
+Existing local Futura Book/Medium/Bold for consistent identity and Latin language coverage, with system sans fallback. Avoid network font dependencies. Body 16px, controls 14-16px, supporting text 13-14px, section headings 20-28px, public display 40-72px with content-driven wrapping. Numeric data uses tabular numerals. No animated gradient text. Font use is contextual and retained from product assets.
 
 ## Layout
 Spacing 4/8/12/16/24/32/48/64/96px. Public container 1200px; working container 1400px. Sidebar 264px on desktop; modal navigation drawer below 1024px with focus containment, Escape and return focus. Single-column forms remain readable on small screens. Tables scroll within their own region. Radius 6px controls, 10px panels; pills only for statuses. Borders establish grouping; elevation reserved for dialogs/popovers.

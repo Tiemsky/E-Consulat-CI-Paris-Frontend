@@ -3,6 +3,13 @@
  * ici doit exister en anglais (le typage `Messages` l'impose).
  */
 const fr = {
+  "pw.rule.length": "10 caractères minimum",
+  "pw.rule.uppercase": "Une majuscule",
+  "pw.rule.lowercase": "Une minuscule",
+  "pw.rule.digit": "Un chiffre",
+  "pw.rule.special": "Un caractère spécial (! ? @ # - _ …)",
+  "pw.progress": "{met} conditions remplies sur {total}.",
+  "pw.mismatch": "Les deux mots de passe ne correspondent pas.",
   "svc.intro": "Choisissez une démarche à gauche pour régler ses options, ses tarifs et ses formulaires. Chaque changement est enregistré immédiatement et tracé dans le journal d’audit.",
   "svc.search": "Rechercher une démarche",
   "svc.filter.status": "Statut",
@@ -156,7 +163,7 @@ const fr = {
   "admin.dash.kpi.delay.hint": "{count} dossier(s) décidé(s) sur la période",
   "admin.dash.kpi.delay.none": "Aucune décision sur la période",
   "admin.dash.trend.up": "+{value} % vs période précédente",
-  "admin.dash.trend.down": "−{value} % vs période précédente",
+  "admin.dash.trend.down": "-{value} % vs période précédente",
   "admin.dash.trend.flat": "Stable vs période précédente",
   "admin.dash.trend.new": "Nouveau : aucune donnée avant",
   "admin.dash.hours": "{value} h",
@@ -464,7 +471,7 @@ const fr = {
   "staff.document.issued": "Délivré",
   "staff.search.clear": "Effacer la recherche",
   "common.per-page": "Lignes par page",
-  "common.range": "{from}–{to} sur {total}",
+  "common.range": "{from}-{to} sur {total}",
   "common.first": "Première page",
   "common.last": "Dernière page",
   "common.go-to-page": "Page {page}",
@@ -607,6 +614,13 @@ export type MessageKey = keyof typeof fr;
 export type Messages = Record<MessageKey, string>;
 
 const en: Messages = {
+  "pw.rule.length": "At least 10 characters",
+  "pw.rule.uppercase": "One uppercase letter",
+  "pw.rule.lowercase": "One lowercase letter",
+  "pw.rule.digit": "One digit",
+  "pw.rule.special": "One special character (! ? @ # - _ …)",
+  "pw.progress": "{met} of {total} conditions met.",
+  "pw.mismatch": "The two passwords do not match.",
   "svc.intro": "Pick a service on the left to adjust its options, fees and forms. Each change is saved immediately and recorded in the audit log.",
   "svc.search": "Search a service",
   "svc.filter.status": "Status",
@@ -760,7 +774,7 @@ const en: Messages = {
   "admin.dash.kpi.delay.hint": "{count} case(s) decided in the period",
   "admin.dash.kpi.delay.none": "No decision in the period",
   "admin.dash.trend.up": "+{value}% vs previous period",
-  "admin.dash.trend.down": "−{value}% vs previous period",
+  "admin.dash.trend.down": "-{value}% vs previous period",
   "admin.dash.trend.flat": "Flat vs previous period",
   "admin.dash.trend.new": "New: no earlier data",
   "admin.dash.hours": "{value} h",
@@ -1068,7 +1082,7 @@ const en: Messages = {
   "staff.document.issued": "Issued",
   "staff.search.clear": "Clear search",
   "common.per-page": "Rows per page",
-  "common.range": "{from}–{to} of {total}",
+  "common.range": "{from}-{to} of {total}",
   "common.first": "First page",
   "common.last": "Last page",
   "common.go-to-page": "Page {page}",

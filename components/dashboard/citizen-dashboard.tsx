@@ -59,16 +59,16 @@ function responseData<T>(response: ApiEnvelope<T>): T | undefined {
 }
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
 function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[]): { service: string; subService: string } {
   const config = catalog.find((item) => item.key === application.service_configuration_key);
-  const service = config?.service?.name_fr ?? config?.service?.name ?? "—";
-  const subService = config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? config?.operation?.name ?? config?.sub_service?.name ?? "—";
+  const service = config?.service?.name_fr ?? config?.service?.name ?? "-";
+  const subService = config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? config?.operation?.name ?? config?.sub_service?.name ?? "-";
   return { service, subService };
 }
 
@@ -224,7 +224,7 @@ export function CitizenDashboard() {
   const nextAction = (() => {
     const named = (application: CitizenApplication) => {
       const names = serviceNames(application, catalog);
-      return names.service === names.subService || names.service === "—" ? names.subService : `${names.service} · ${names.subService}`;
+      return names.service === names.subService || names.service === "-" ? names.subService : `${names.service} · ${names.subService}`;
     };
     const open = (application: CitizenApplication) => `/dashboard/applications/${application.key}`;
     const returned = applications.find((application) => application.status === "returned");

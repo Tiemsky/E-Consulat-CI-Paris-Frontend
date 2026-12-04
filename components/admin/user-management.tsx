@@ -137,7 +137,7 @@ export function UserManagement() {
                       </td>
                       <td className="px-3 py-3">
                         <select
-                          aria-label={`${t("admin.users.role")} — ${account.name}`}
+                          aria-label={`${t("admin.users.role")} - ${account.name}`}
                           value={account.role}
                           disabled={isSelf || busy}
                           onChange={(event) => void mutate(account.id, () => authenticatedRequest(`/admin/users/${account.id}/role`, { method: "PUT", body: { role: event.target.value } }), t("common.save"))}
@@ -152,7 +152,7 @@ export function UserManagement() {
                         </span>
                         <p className="mt-1 text-xs text-muted-foreground">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")}</p>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-gray-600">{account.created_at ? formatDate(account.created_at) : "—"}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-gray-600">{account.created_at ? formatDate(account.created_at) : "-"}</td>
                       <td className="px-3 py-3 text-right">
                         {isSelf || !["agent", "supervisor"].includes(account.role) ? <span className="text-xs text-muted-foreground">{t("admin.users.locked")}</span> : (
                           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => account.is_active ? setSuspendTarget(account) : void mutate(account.id, () => authenticatedRequest(`/admin/users/${account.id}/status`, { method: "PATCH", body: { is_active: true } }), t("common.save"))}>

@@ -101,15 +101,15 @@ function QueueSection({ speed, queue, queues, statuses, status, search, openedAt
                     <tr key={application.key} className="align-middle transition hover:bg-gray-50">
                       <td className="px-3 py-3 tabular-nums text-muted-foreground">{(page - 1) * pageSize + index + 1}</td>
                       <td className="px-3 py-3">
-                        <Link href={href} className="font-semibold text-gray-900 hover:underline">{application.applicant?.full_name || "—"}</Link>
+                        <Link href={href} className="font-semibold text-gray-900 hover:underline">{application.applicant?.full_name || "-"}</Link>
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                           <span className="font-mono">{application.key.slice(0, 8).toUpperCase()}</span>
                           {days === null ? null : <span className={days >= AGED_CASE_DISPLAY_DAYS ? "inline-flex items-center gap-1 font-semibold text-amber-900" : undefined}>{days >= AGED_CASE_DISPLAY_DAYS ? <Clock className="size-3.5" aria-hidden /> : null}{days === 0 ? t("staff.queue.age.today") : t("staff.queue.age.days", { count: days })}</span>}
                           {application.appointment?.appointment_at ? <span className="inline-flex items-center gap-1"><CalendarClock className="size-3.5" aria-hidden />{t("staff.queue.appointment", { date: formatDate(application.appointment.appointment_at) })}</span> : null}
                         </p>
                       </td>
-                      <td className="px-3 py-3 text-gray-700">{application.submitted_by?.is_self ? t("staff.submitted-by.self") : (application.submitted_by?.name || "—")}</td>
-                      <td className="max-w-56 truncate px-4 py-3 text-gray-700" title={application.applicant?.email ?? undefined}>{application.applicant?.email || "—"}</td>
+                      <td className="px-3 py-3 text-gray-700">{application.submitted_by?.is_self ? t("staff.submitted-by.self") : (application.submitted_by?.name || "-")}</td>
+                      <td className="max-w-56 truncate px-4 py-3 text-gray-700" title={application.applicant?.email ?? undefined}>{application.applicant?.email || "-"}</td>
                       <td className="px-3 py-3 font-medium text-gray-900">{serviceLabel(application.service_configuration_key)}</td>
                       <td className="px-3 py-3"><div className="grid w-36 [&>*]:w-full [&>*]:justify-center"><StatusBadge status={application.status} /></div></td>
                       <td className="px-3 py-3">
@@ -117,8 +117,8 @@ function QueueSection({ speed, queue, queues, statuses, status, search, openedAt
                           {t(actionKey)}<ArrowRight className="size-4" aria-hidden />
                         </Link>
                       </td>
-                      <td className="px-3 py-3">{application.has_issued_document ? <span className="font-semibold text-(--theme-primary)">{t("staff.document.issued")}</span> : <span className="text-muted-foreground">—</span>}</td>
-                      <td className="px-3 py-3 font-mono text-xs text-gray-700">{application.uidn || "—"}</td>
+                      <td className="px-3 py-3">{application.has_issued_document ? <span className="font-semibold text-(--theme-primary)">{t("staff.document.issued")}</span> : <span className="text-muted-foreground">-</span>}</td>
+                      <td className="px-3 py-3 font-mono text-xs text-gray-700">{application.uidn || "-"}</td>
                     </tr>
                   );
                 })}

@@ -72,7 +72,7 @@ export function StatCard({ label, value, icon, tone = "green", loading = false, 
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-gray-600">{label}</p>
-            <p className="mt-2 text-3xl leading-none font-bold tabular-nums text-gray-900">{loading ? "—" : value}</p>
+            <p className="mt-2 text-3xl leading-none font-bold tabular-nums text-gray-900">{loading ? "-" : value}</p>
             {hint ? <p className="mt-2 text-sm text-muted-foreground">{hint}</p> : null}
           </div>
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${statTones[tone]}`}>{icon}</span>

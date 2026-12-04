@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { PasswordChecklist, PasswordMismatch } from "@/components/auth/password-checklist";
+import { canSubmitPassword } from "@/lib/password-rules";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AsyncButton, AuthField, FormAlert, FormSuccess, PasswordField } from "@/components/auth/auth-form";
 import { useI18n } from "@/components/i18n/locale-provider";
@@ -74,9 +76,11 @@ function InvitationForm() {
           <p className="-mt-3 text-sm text-muted-foreground">{t("inv.accept.expires", { date: formatDate(details.expires_at, { dateStyle: "short", timeStyle: "short" }) })}</p>
           <AuthField label={t("inv.accept.last")} name="last_name" autoComplete="family-name" value={lastName} onChange={setLastName} error={firstFieldError(error, "last_name")} />
           <AuthField label={t("inv.accept.first")} name="first_name" autoComplete="given-name" value={firstName} onChange={setFirstName} error={firstFieldError(error, "first_name")} />
-          <PasswordField label={t("inv.accept.password")} name="password" autoComplete="new-password" value={password} onChange={setPassword} error={firstFieldError(error, "password")} minLength={10} hint={t("inv.accept.rules")} />
+          <PasswordField label={t("inv.accept.password")} name="password" autoComplete="new-password" value={password} onChange={setPassword} error={firstFieldError(error, "password")} minLength={10} />
           <PasswordField label={t("inv.accept.confirm")} name="password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} error={firstFieldError(error, "password_confirmation")} minLength={10} />
-          <AsyncButton pending={pending} pendingLabel="…">{t("inv.accept.submit")}</AsyncButton>
+          <PasswordMismatch password={password} confirmation={confirmation} />
+          <PasswordChecklist value={password} />
+          <AsyncButton pending={pending} disabled={!canSubmitPassword(password, confirmation)} pendingLabel="…">{t("inv.accept.submit")}</AsyncButton>
         </form>
       ) : null}
     </AuthShell>

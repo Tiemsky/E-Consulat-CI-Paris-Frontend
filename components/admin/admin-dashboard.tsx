@@ -54,7 +54,7 @@ function Kpi({ label, value, icon, footer, tone = "default", loading }: { label:
         <p className="text-sm font-semibold text-gray-600">{label}</p>
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone === "warning" ? "bg-amber-50 text-amber-700" : "bg-theme-tint text-theme-icon"}`}>{icon}</span>
       </div>
-      <p className="mt-3 text-3xl font-bold leading-none tabular-nums text-gray-900">{loading ? "—" : value}</p>
+      <p className="mt-3 text-3xl font-bold leading-none tabular-nums text-gray-900">{loading ? "-" : value}</p>
       <div className="mt-3 min-h-5 text-sm text-muted-foreground">{loading ? null : footer}</div>
     </div>
   );
@@ -73,7 +73,7 @@ export function AdminDashboard() {
   const workload = data?.workload;
   const backlog = (workload?.awaiting_agent ?? 0) + (workload?.awaiting_supervisor ?? 0);
   const hours = data?.processing.average_hours ?? null;
-  const delay = hours === null ? "—" : hours >= 48 ? t("admin.dash.days", { value: (hours / 24).toFixed(1).replace(".", locale === "en" ? "." : ",") }) : t("admin.dash.hours", { value: hours.toFixed(1).replace(".", locale === "en" ? "." : ",") });
+  const delay = hours === null ? "-" : hours >= 48 ? t("admin.dash.days", { value: (hours / 24).toFixed(1).replace(".", locale === "en" ? "." : ",") }) : t("admin.dash.hours", { value: hours.toFixed(1).replace(".", locale === "en" ? "." : ",") });
   const statusSlices = Object.entries(data?.applications.by_status ?? {})
     .filter(([, value]) => value > 0)
     .map(([status, value]) => ({ label: t(`status.${status}` as MessageKey), value, color: statusColors[status] ?? "#9ca3af" }));
@@ -188,7 +188,7 @@ export function AdminDashboard() {
             {(activity.data ?? []).slice(0, 6).map((entry) => (
               <li key={entry.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
                 <span className="font-semibold text-gray-900">{describeAuditAction(t, entry.action)}</span>
-                <span className="text-muted-foreground">{entry.actor?.name ?? "—"}</span>
+                <span className="text-muted-foreground">{entry.actor?.name ?? "-"}</span>
                 <span className="ml-auto text-xs tabular-nums text-muted-foreground">{formatDate(entry.created_at, { dateStyle: "short", timeStyle: "short" })}</span>
               </li>
             ))}

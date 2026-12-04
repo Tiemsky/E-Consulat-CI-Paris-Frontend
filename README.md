@@ -1,4 +1,4 @@
-# e-Consulat Paris — Frontend web
+# e-Consulat Paris - Frontend web
 
 Frontend web indépendant basé sur Next.js, React, TypeScript, Tailwind CSS et shadcn/ui. Le dépôt est préparé séparément de l’API Laravel ; le premier écran est statique et le branchement API sera réalisé dans une étape dédiée.
 
