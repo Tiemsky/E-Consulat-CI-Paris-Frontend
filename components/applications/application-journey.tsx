@@ -59,6 +59,7 @@ type Field = {
   conditional?: Condition;
   options?: Array<{ value: string; label_fr?: string; label?: string; description_fr?: string; description_en?: string }>;
   sub_fields?: Field[];
+  source?: string;
 };
 type Step = {
   title_fr?: string;
@@ -81,13 +82,63 @@ type Application = {
   form_schema: { steps: Step[] };
   service_configuration_key: string;
   documents: Array<{ key: string; field_key: string; mime_type?: string; size?: number }>;
-  external_payment?: { url: string; provider: string };
+  external_payment?: { url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
   speed_type: string;
   delivery_type: string;
   applicant_capacity: string;
   delivery_address?: Payload;
   third_party_details?: Payload;
 };
+/** Devis renvoyé par `/applications/{key}/pricing` et `/service-configurations/{key}/pricing/quote`. */
+type Quote = {
+  fee_key?: string;
+  currency: string;
+  service_amount_minor: number;
+  platform_amount_minor: number;
+  delivery_amount_minor: number;
+  total_amount_minor: number;
+  speed_type: string;
+  delivery_type: string;
+};
+const formatMoney = (minor: number, currency: string) =>
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(minor / 100);
+/** Montant d'un champ `display` dont la `source` est de la forme `fee.*`. */
+function feeSourceAmount(source: string | undefined, quote: Quote | null): number | null {
+  if (!quote || !source?.startsWith("fee.")) return null;
+  switch (source) {
+    case "fee.service_fee":
+      return quote.service_amount_minor;
+    case "fee.platform_fee":
+      return quote.platform_amount_minor;
+    case "fee.delivery_fee":
+      return quote.delivery_amount_minor;
+    case "fee.total":
+    case "fee.total_with_delivery":
+      return quote.total_amount_minor;
+    default:
+      return null;
+  }
+}
+function FeeSummary({ quote }: { quote: Quote | null }) {
+  const { t } = useI18n();
+  if (!quote) return null;
+  const rows: Array<[string, number, boolean]> = [
+    [t("ex.fee.service"), quote.service_amount_minor, false],
+    [t("ex.fee.platform"), quote.platform_amount_minor, false],
+    ...(quote.delivery_type === "delivery" ? ([[t("ex.fee.delivery"), quote.delivery_amount_minor, false]] as Array<[string, number, boolean]>) : []),
+    [t("ex.fee.total"), quote.total_amount_minor, true],
+  ];
+  return (
+    <dl className="bg-theme-soft border-theme-strong col-span-12 space-y-1.5 rounded-xl border px-4 py-3 text-sm">
+      {rows.map(([label, amount, strong]) => (
+        <div key={label} className={`flex items-center justify-between ${strong ? "border-t border-gray-300 pt-2 text-base font-bold text-gray-800" : "text-gray-700"}`}>
+          <dt>{label}</dt>
+          <dd className="tabular-nums">{formatMoney(amount, quote.currency)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 function visible(condition: Condition | undefined, payload: Payload): boolean {
   if (!condition) return true;
   if (condition.conditions)
@@ -173,8 +224,9 @@ export function ApplicationJourney({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [quote, setQuote] = useState("");
-  const [amountMinor, setAmountMinor] = useState<number | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [liveQuote, setLiveQuote] = useState<Quote | null>(null);
+  const amountMinor = quote?.total_amount_minor ?? null;
   const [options, setOptions] = useState<Payload>({});
   const [reloadToken, setReloadToken] = useState(0);
   const [returnReason, setReturnReason] = useState("");
@@ -250,41 +302,65 @@ export function ApplicationJourney({
   if (!declared.has("delivery") && config?.delivery_available)
     missing.push(fallback("delivery", t("ex.step.delivery")));
   steps.splice(paymentIndex < 0 ? steps.length : paymentIndex, 0, ...missing);
-  steps.push(fallback("final-review", t("ex.step.payment")));
+  // Une étape payment active clôt le parcours ; sans elle (gratuit, externe) le dépôt se fait directement.
+  // Repli : un formulaire payant sans étape payment déclarée garde l'étape de relecture avec paiement.
+  const hasPaymentStep =
+    steps.some((s) => s.slug === "payment") ||
+    (!declared.has("payment") && config?.pricing_type === "paid");
+  if (!steps.some((s) => s.slug === "payment"))
+    steps.push(fallback("final-review", t("ex.step.payment")));
   const total = steps.length;
   const current = steps[step];
-  const onFinalReview = current?.slug === "final-review";
+  const onFinalReview = current?.slug === "final-review" || current?.slug === "payment";
   const needsPricing =
-    onFinalReview && app?.status === "draft" && !app.external_payment;
+    onFinalReview && hasPaymentStep && app?.status === "draft" && !app.external_payment;
+  const liveSlug = current?.slug === "speed" || current?.slug === "delivery" ? current.slug : null;
+  const liveSpeed = String(options.speed_type ?? "normal");
+  const liveDelivery = String(options.delivery_type ?? "pickup");
+  const needsLiveQuote = Boolean(liveSlug) && app?.status === "draft" && !app?.external_payment && config?.pricing_type === "paid";
+  const configKey = config?.key;
   useEffect(() => {
-    if (!needsPricing || amountMinor !== null) return;
+    if (!needsLiveQuote || !configKey) return;
     let active = true;
-    void authenticatedRequest<{ amount_minor: number; currency: string }>(
+    void authRequest<Quote>(`/service-configurations/${configKey}/pricing/quote`, {
+      body: { speed_type: liveSpeed, delivery_type: liveDelivery },
+    })
+      .then((r) => {
+        if (active) setLiveQuote(r.data ?? null);
+      })
+      .catch(() => {
+        if (active) setLiveQuote(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsLiveQuote, configKey, liveSpeed, liveDelivery]);
+  useEffect(() => {
+    if (!needsPricing || quote !== null) return;
+    let active = true;
+    void authenticatedRequest<Quote>(
       `/applications/${applicationKey}/pricing`,
       { method: "GET" },
     )
       .then((r) => {
         if (!active || !r.data) return;
-        setAmountMinor(r.data.amount_minor);
-        setQuote(
-          new Intl.NumberFormat("fr-FR", {
-            style: "currency",
-            currency: r.data.currency,
-          }).format(r.data.amount_minor / 100),
-        );
+        setQuote(r.data);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [needsPricing, amountMinor, applicationKey, authenticatedRequest]);
-  const paymentDue = amountMinor !== null && amountMinor > 0;
+  }, [needsPricing, quote, applicationKey, authenticatedRequest]);
+  const paymentDue = hasPaymentStep && amountMinor !== null && amountMinor > 0;
   const canSubmit =
-    app?.status !== "draft" || Boolean(app.external_payment) || amountMinor === 0;
+    app?.status !== "draft" ||
+    Boolean(app.external_payment) ||
+    !hasPaymentStep ||
+    amountMinor === 0;
+  const shownQuote = onFinalReview ? quote : liveQuote;
   async function save() {
     // Toute sauvegarde peut modifier le tarif : le montant mémorisé est recalculé à l'étape finale.
-    setAmountMinor(null);
-    setQuote("");
+    setQuote(null);
     await authenticatedRequest(`/applications/${applicationKey}/payload`, {
       method: "PUT",
       body: { payload },
@@ -352,8 +428,7 @@ export function ApplicationJourney({
     }
   }
   function handleCancelled() {
-    setAmountMinor(null);
-    setQuote("");
+    setQuote(null);
     setNotice(t("ex.notice.paymentCancelled"));
     setReloadToken((n) => n + 1);
   }
@@ -362,19 +437,8 @@ export function ApplicationJourney({
     setError("");
     try {
       await save();
-      const r = await authenticatedRequest<{
-        amount_minor: number;
-        currency: string;
-      }>(`/applications/${applicationKey}/pricing`, { method: "GET" });
-      if (r.data) {
-        setAmountMinor(r.data.amount_minor);
-        setQuote(
-          new Intl.NumberFormat("fr-FR", {
-            style: "currency",
-            currency: r.data.currency,
-          }).format(r.data.amount_minor / 100),
-        );
-      }
+      const r = await authenticatedRequest<Quote>(`/applications/${applicationKey}/pricing`, { method: "GET" });
+      if (r.data) setQuote(r.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("ex.error.quoteUnavailable"));
     } finally {
@@ -432,7 +496,9 @@ export function ApplicationJourney({
     setValues: (v: Payload) => void,
     defaultSpan = 12,
   ) {
-    if (!visible(field.conditional, payload)) return null;
+    // Les étapes d'options (vitesse, livraison, paiement) lisent leurs conditions dans les options, pas dans le payload.
+    const context = current?.contributes_to_payload === false ? { ...payload, ...options } : payload;
+    if (!visible(field.conditional, context)) return null;
     const key = field.field_key,
       label = field.label_fr ?? field.label ?? key;
     const value = values[key];
@@ -443,6 +509,17 @@ export function ApplicationJourney({
     const help = field.description_fr ? (
       <p className="mt-1 text-sm text-muted-foreground">{field.description_fr}</p>
     ) : null;
+    if (field.type === "display" && field.source?.startsWith("fee.")) {
+      const amount = feeSourceAmount(field.source, shownQuote);
+      return amount === null || !shownQuote ? null : (
+        <div key={key} className={cell}>
+          <div className="bg-theme-soft flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700">
+            <span>{label}</span>
+            <span className="tabular-nums">{formatMoney(amount, shownQuote.currency)}</span>
+          </div>
+        </div>
+      );
+    }
     if (field.type === "display")
       return (
         <div key={key} className={cell}>
@@ -825,6 +902,7 @@ export function ApplicationJourney({
                       />
                     </div>
                   ) : null}
+                  {current.slug === "speed" || current.slug === "delivery" ? <FeeSummary quote={liveQuote} /> : null}
                   {current.slug === "delivery" && options.delivery_type === "delivery"
                     ? ["recipient_name", "street_address", "city", "postal_code", "country"].map((k, i) =>
                         renderField(
@@ -842,20 +920,14 @@ export function ApplicationJourney({
                 </>
               ) : (
                 <div className="col-span-12 space-y-4">
-                  {app.status === "draft" && !app.external_payment ? (
+                  {app.status === "draft" && !app.external_payment && hasPaymentStep ? (
                     <div className="space-y-3">
                       <AsyncButton type="button" variant="secondary" pending={pending} onClick={() => void calculatePrice()}>
                         Calculer les frais
                       </AsyncButton>
-                      {quote ? (
-                        <div className="bg-theme-soft border-theme-strong flex items-center justify-between rounded-xl border px-4 py-3">
-                          <span className="flex items-center gap-2.5 text-base font-bold text-gray-800">
-                            <CreditCard className="text-theme-icon size-5" aria-hidden="true" />
-                            Total de votre demande
-                          </span>
-                          <span className="text-theme-strong text-xl font-bold">{quote}</span>
-                        </div>
-                      ) : null}
+                      <div className="grid grid-cols-12 gap-4">
+                        <FeeSummary quote={quote} />
+                      </div>
                     </div>
                   ) : null}
                   <p className="text-sm text-muted-foreground">

@@ -8,6 +8,12 @@ import { authRequest } from "@/lib/auth-api";
 import { ArrowLeft, ArrowRight, ExternalLink, LoaderCircle, Search } from "lucide-react";
 import { iconForLabel } from "./service-icons";
 import { JourneyShell } from "./journey-shell";
+export type FeeAmounts = {
+  currency: string;
+  service_amount_minor: number;
+  platform_amount_minor: number;
+  delivery_amount_minor: number;
+};
 export type Configuration = {
   key: string;
   slug: string;
@@ -23,7 +29,10 @@ export type Configuration = {
   premium_available?: boolean;
   sub_service?: { key: string; name_fr: string };
   operation?: { name_fr: string };
-  fees?: { amount_minor: number; currency: string }[];
+  /** Prestation payante (`paid`), gratuite (`free`) ou réglée hors plateforme (`external`). */
+  pricing_type?: "paid" | "free" | "external";
+  /** Tarifs en vigueur par vitesse ; `null` quand aucun tarif (gratuit, externe). */
+  fees?: Partial<Record<"normal" | "premium", FeeAmounts | null>>;
 };
 type Service = {
   key: string;

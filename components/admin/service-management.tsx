@@ -22,12 +22,22 @@ type ConfigurationSummary = {
   has_published_form: boolean;
 };
 
-type Fee = { key: string; rule_key: string; currency: string; amount: number; version: number; is_active: boolean };
+type Fee = {
+  key: string;
+  speed_type: "normal" | "premium";
+  currency: string;
+  service_fee: number;
+  platform_fee: number;
+  delivery_fee: number;
+  effective_from: string | null;
+  effective_until: string | null;
+  is_active: boolean;
+};
 type Template = { key: string; version: number; is_draft: boolean; is_published: boolean };
 
 type ConfigurationDetail = ConfigurationSummary & {
   application_mode: string;
-  pricing_type: string;
+  pricing_type: "paid" | "free" | "external";
   payment_enabled: boolean;
   allows_third_party: boolean;
   premium_available: boolean;
@@ -60,11 +70,6 @@ const statusStyles: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const { t } = useI18n();
   return <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyles[status] ?? statusStyles.draft}`}>{t(`svc.status.${status}` as MessageKey)}</span>;
-}
-
-function humanize(ruleKey: string): string {
-  const text = ruleKey.replaceAll("_", " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function family(configuration: ConfigurationSummary): string {
@@ -140,6 +145,11 @@ export function ServiceManagement() {
   );
 }
 
+const emptyFee = { speed_type: "normal", currency: "EUR", service_fee: "", platform_fee: "", delivery_fee: "", effective_from: "", effective_until: "" };
+const amountPattern = "[0-9]+([.,][0-9]{1,2})?";
+const toMinor = (value: string) => Math.round(Number(value.replace(",", ".")) * 100);
+const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString("fr-FR") : "—");
+
 function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey: string; onChanged: () => void }) {
   const { authenticatedRequest } = useAuth();
   const { t } = useI18n();
@@ -148,7 +158,7 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [fee, setFee] = useState({ rule_key: "", currency: "EUR", amount: "" });
+  const [fee, setFee] = useState(emptyFee);
 
   const configuration = detail.data;
 
@@ -172,8 +182,18 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
 
   async function addFee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const ok = await mutate("fee", () => authenticatedRequest(`${base}/fees`, { method: "POST", body: { ...fee, amount: Math.round(Number(fee.amount.replace(",", ".")) * 100) } }), t("admin.services.fee.saved"));
-    if (ok) setFee({ rule_key: "", currency: "EUR", amount: "" });
+    const body = {
+      speed_type: fee.speed_type,
+      currency: fee.currency,
+      service_fee: toMinor(fee.service_fee),
+      platform_fee: toMinor(fee.platform_fee),
+      delivery_fee: toMinor(fee.delivery_fee),
+      effective_from: fee.effective_from || null,
+      effective_until: fee.effective_until || null,
+      is_active: true,
+    };
+    const ok = await mutate("fee", () => authenticatedRequest(`${base}/fees`, { method: "POST", body }), t("admin.services.fee.saved"));
+    if (ok) setFee(emptyFee);
   }
 
   if (detail.loading && !configuration) return <Panel><LoadingBlock /></Panel>;
@@ -232,8 +252,16 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
             <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200">
               {configuration.service_fees.map((item) => (
                 <li key={item.key} className={`flex flex-wrap items-center gap-3 px-4 py-3 text-sm ${item.is_active ? "" : "bg-gray-50 text-muted-foreground"}`}>
-                  <span className="min-w-0 flex-1"><span className="font-medium text-gray-900">{humanize(item.rule_key)}</span> <span className="text-xs text-muted-foreground">· {t("svc.version", { value: item.version })}</span></span>
-                  <span className="text-base font-bold tabular-nums text-gray-900">{money(item.amount, item.currency)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium text-gray-900">{t(`svc.fee.speed.${item.speed_type}` as MessageKey)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t("svc.fee.service")} {money(item.service_fee, item.currency)} · {t("svc.fee.platform")} {money(item.platform_fee, item.currency)} · {t("svc.fee.delivery")} {money(item.delivery_fee, item.currency)}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t("svc.fee.from")} {formatDate(item.effective_from)} · {t("svc.fee.until")} {formatDate(item.effective_until)}
+                    </span>
+                  </span>
+                  <span className="text-base font-bold tabular-nums text-gray-900" title={t("svc.fee.total")}>{money(item.service_fee + item.platform_fee, item.currency)}</span>
                   <Button type="button" variant="outline" size="sm" disabled={pending === item.key} onClick={() => void mutate(item.key, () => authenticatedRequest(`${base}/fees/${item.key}`, { method: "PATCH", body: { is_active: !item.is_active } }), t("admin.services.fee.saved"))}>
                     {item.is_active ? t("admin.services.fee.deactivate") : t("svc.activate")}
                   </Button>
@@ -241,11 +269,18 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
               ))}
             </ul>
           )}
-          <form onSubmit={(event) => void addFee(event)} className="grid gap-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-[1fr_100px_140px_auto] sm:items-end">
-            <Field label={t("svc.fee.label")} htmlFor="fee-rule" hint={t("svc.fee.label.hint")}><input id="fee-rule" required pattern="[a-z0-9_]+" maxLength={64} value={fee.rule_key} onChange={(event) => setFee({ ...fee, rule_key: event.target.value })} className={inputClass} /></Field>
-            <Field label={t("admin.services.fee.currency")} htmlFor="fee-currency"><select id="fee-currency" value={fee.currency} onChange={(event) => setFee({ ...fee, currency: event.target.value })} className={inputClass}><option>EUR</option><option>XOF</option></select></Field>
-            <Field label={t("svc.fee.amount")} htmlFor="fee-amount"><input id="fee-amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required placeholder="0,00" value={fee.amount} onChange={(event) => setFee({ ...fee, amount: event.target.value })} className={inputClass} /></Field>
-            <Button type="submit" disabled={pending === "fee"} className="h-11 rounded-xl">{pending === "fee" ? <LoaderCircle className="size-4 animate-spin" /> : null}{t("admin.services.fee.add")}</Button>
+          <form onSubmit={(event) => void addFee(event)} className="space-y-3 rounded-xl bg-gray-50 p-4">
+            <p className="text-xs text-muted-foreground">{t("svc.fee.replaceHint")}</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label={t("svc.fee.speed")} htmlFor="fee-speed"><select id="fee-speed" value={fee.speed_type} onChange={(event) => setFee({ ...fee, speed_type: event.target.value })} className={inputClass}><option value="normal">{t("svc.fee.speed.normal")}</option><option value="premium">{t("svc.fee.speed.premium")}</option></select></Field>
+              <Field label={t("svc.fee.service")} htmlFor="fee-service"><input id="fee-service" inputMode="decimal" pattern={amountPattern} required placeholder="0,00" value={fee.service_fee} onChange={(event) => setFee({ ...fee, service_fee: event.target.value })} className={inputClass} /></Field>
+              <Field label={t("svc.fee.platform")} htmlFor="fee-platform"><input id="fee-platform" inputMode="decimal" pattern={amountPattern} required placeholder="0,00" value={fee.platform_fee} onChange={(event) => setFee({ ...fee, platform_fee: event.target.value })} className={inputClass} /></Field>
+              <Field label={t("svc.fee.delivery")} htmlFor="fee-delivery"><input id="fee-delivery" inputMode="decimal" pattern={amountPattern} required placeholder="0,00" value={fee.delivery_fee} onChange={(event) => setFee({ ...fee, delivery_fee: event.target.value })} className={inputClass} /></Field>
+              <Field label={t("svc.fee.from")} htmlFor="fee-from"><input id="fee-from" type="date" value={fee.effective_from} onChange={(event) => setFee({ ...fee, effective_from: event.target.value })} className={inputClass} /></Field>
+              <Field label={t("svc.fee.until")} htmlFor="fee-until"><input id="fee-until" type="date" value={fee.effective_until} onChange={(event) => setFee({ ...fee, effective_until: event.target.value })} className={inputClass} /></Field>
+              <Field label={t("admin.services.fee.currency")} htmlFor="fee-currency"><select id="fee-currency" value={fee.currency} onChange={(event) => setFee({ ...fee, currency: event.target.value })} className={inputClass}><option>EUR</option><option>XOF</option></select></Field>
+              <div className="flex items-end"><Button type="submit" disabled={pending === "fee"} className="h-11 w-full rounded-xl">{pending === "fee" ? <LoaderCircle className="size-4 animate-spin" /> : null}{t("admin.services.fee.add")}</Button></div>
+            </div>
           </form>
         </div>
       </Panel>

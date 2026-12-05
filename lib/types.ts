@@ -14,7 +14,16 @@ export type StaffApplication = {
   applicant?: { first_name: string; last_name: string; full_name: string | null; email: string | null };
   submitted_by?: { is_self: boolean; name: string | null; email: string | null };
   has_issued_document?: boolean;
-  fee?: { currency?: string; amount_minor?: number } | null;
+  fee?: {
+    fee_key?: string;
+    currency?: string;
+    service_amount_minor?: number;
+    platform_amount_minor?: number;
+    delivery_amount_minor?: number;
+    amount_minor?: number;
+    speed_type?: "normal" | "premium";
+    delivery_type?: string;
+  } | null;
   appointment?: { appointment_at: string; checked_in_at?: string | null; slot_key?: string | null } | null;
   payload?: Record<string, unknown>;
   form_schema?: { steps?: SchemaStep[] };

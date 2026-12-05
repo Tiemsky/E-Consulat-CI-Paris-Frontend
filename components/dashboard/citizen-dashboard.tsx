@@ -36,7 +36,16 @@ type CitizenApplication = {
   submitted_at: string | null;
   created_at?: string;
   updated_at?: string;
-  fee?: { currency?: string; amount_minor?: number } | null;
+  fee?: {
+    fee_key?: string;
+    currency?: string;
+    service_amount_minor?: number;
+    platform_amount_minor?: number;
+    delivery_amount_minor?: number;
+    amount_minor?: number;
+    speed_type?: "normal" | "premium";
+    delivery_type?: string;
+  } | null;
   external_payment?: { url?: string } | null;
   appointment?: { appointment_at: string; checked_in_at?: string | null } | null;
 };
