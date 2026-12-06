@@ -27,6 +27,8 @@ export type Configuration = {
   allows_third_party?: boolean;
   delivery_available?: boolean;
   pickup_available?: boolean;
+  /** Vrai tant que la livraison FedEx n'est pas active : la livraison est proposée mais indisponible. */
+  delivery_coming_soon?: boolean;
   premium_available?: boolean;
   service?: NamedItem;
   sub_service?: NamedItem & { key: string };

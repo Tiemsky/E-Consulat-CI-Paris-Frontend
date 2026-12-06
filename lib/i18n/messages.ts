@@ -803,6 +803,8 @@ const fr = {
   "home.login": "Se connecter",
   "home.legal": "Mentions légales",
   "home.footerNote": "La disponibilité et les conditions de chaque démarche sont précisées dans le catalogue de services.",
+  "ex.delivery.comingSoon": "La livraison par FedEx sera bientôt disponible.",
+  "ex.fee.calculate": "Calculer les frais",
 } as const;
 
 export type MessageKey = keyof typeof fr;
@@ -1609,6 +1611,8 @@ const en: Messages = {
   "home.login": "Log in",
   "home.legal": "Legal notice",
   "home.footerNote": "The availability and conditions of each procedure are given in the service catalogue.",
+  "ex.delivery.comingSoon": "FedEx delivery will be available soon.",
+  "ex.fee.calculate": "Calculate fees",
 };
 
 export const dictionaries = { fr: fr as Messages, en } as const;

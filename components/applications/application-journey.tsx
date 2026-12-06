@@ -95,6 +95,9 @@ type Application = {
   embassy_payment?: EmbassyPayment | null;
   speed_type: string;
   delivery_type: string;
+  pickup_available?: boolean;
+  delivery_available?: boolean;
+  delivery_coming_soon?: boolean;
   applicant_capacity: string;
   delivery_address?: Payload;
   third_party_details?: Payload;
@@ -111,6 +114,7 @@ type Quote = {
   delivery_type: string;
   /** Montants (unités mineures) indexés par la `source` `fee.*` des champs `display`. */
   display?: Record<string, number>;
+  delivery_coming_soon?: boolean;
 };
 const formatMoney = (minor: number, currency: string) =>
   new Intl.NumberFormat(intlTag(), { style: "currency", currency }).format(minor / 100);
@@ -119,6 +123,7 @@ function feeSourceAmount(source: string | undefined, quote: Quote | null): numbe
   if (!quote || !source?.startsWith("fee.")) return null;
   const mapped = quote.display?.[source];
   if (typeof mapped === "number") return mapped;
+  if (quote.delivery_coming_soon && (source === "fee.delivery_fee" || source === "fee.total_with_delivery")) return null;
   switch (source) {
     case "fee.service_fee":
       return quote.service_amount_minor;
@@ -139,7 +144,7 @@ function FeeSummary({ quote }: { quote: Quote | null }) {
   const rows: Array<[string, number, boolean]> = [
     [t("ex.fee.service"), quote.service_amount_minor, false],
     [t("ex.fee.platform"), quote.platform_amount_minor, false],
-    ...(quote.delivery_type === "delivery" ? ([[t("ex.fee.delivery"), quote.delivery_amount_minor, false]] as Array<[string, number, boolean]>) : []),
+    ...(quote.delivery_type === "delivery" && !quote.delivery_coming_soon ? ([[t("ex.fee.delivery"), quote.delivery_amount_minor, false]] as Array<[string, number, boolean]>) : []),
     [t("ex.fee.total"), quote.total_amount_minor, true],
   ];
   return (
@@ -320,18 +325,18 @@ export function ApplicationJourney({
   // Repli : un formulaire payant sans étape payment déclarée garde l'étape de relecture avec paiement.
   const hasPaymentStep =
     steps.some((s) => s.slug === "payment") ||
-    (!declared.has("payment") && config?.pricing_type === "paid");
+    (!declared.has("payment") && config?.pricing_type !== "free");
   if (!steps.some((s) => s.slug === "payment"))
     steps.push(fallback("final-review", t("ex.step.payment")));
   const total = steps.length;
   const current = steps[step];
   const onFinalReview = current?.slug === "final-review" || current?.slug === "payment";
   const needsPricing =
-    onFinalReview && hasPaymentStep && app?.status === "draft" && !app.external_payment;
+    onFinalReview && hasPaymentStep && app?.status === "draft";
   const liveSlug = current?.slug === "speed" || current?.slug === "delivery" ? current.slug : null;
   const liveSpeed = String(options.speed_type ?? "normal");
   const liveDelivery = String(options.delivery_type ?? "pickup");
-  const needsLiveQuote = Boolean(liveSlug) && app?.status === "draft" && !app?.external_payment && config?.pricing_type === "paid";
+  const needsLiveQuote = Boolean(liveSlug) && app?.status === "draft" && config?.pricing_type !== "free";
   const configKey = config?.key;
   useEffect(() => {
     if (!needsLiveQuote || !configKey) return;
@@ -368,7 +373,6 @@ export function ApplicationJourney({
   const paymentDue = hasPaymentStep && amountMinor !== null && amountMinor > 0;
   const canSubmit =
     app?.status !== "draft" ||
-    Boolean(app.external_payment) ||
     !hasPaymentStep ||
     amountMinor === 0;
   const shownQuote = onFinalReview ? quote : liveQuote;
@@ -757,7 +761,8 @@ export function ApplicationJourney({
   const title =
     (config && configurationLabel(config, locale)) || t("ex.application.defaultTitle");
   const lastStep = step >= total - 1;
-  const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
+  const deliveryComingSoon = Boolean(app?.delivery_coming_soon ?? config?.delivery_coming_soon);
+  const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled);
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
   return (
     <JourneyShell bare title={title}>
@@ -912,9 +917,11 @@ export function ApplicationJourney({
                           ...(config?.pickup_available
                             ? [{ value: "pickup", label: t("ex.delivery.pickup"), help: pickupHelp(current, locale) ?? t("ex.delivery.pickupHelp"), icon: Building2 }]
                             : []),
-                          ...(config?.delivery_available
-                            ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
-                            : []),
+                          ...(deliveryComingSoon
+                            ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.comingSoon"), icon: Truck, disabled: true }]
+                            : config?.delivery_available
+                              ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
+                              : []),
                         ]}
                       />
                     </div>
@@ -937,10 +944,10 @@ export function ApplicationJourney({
                 </>
               ) : (
                 <div className="col-span-12 space-y-4">
-                  {app.status === "draft" && !app.external_payment && hasPaymentStep ? (
+                  {app.status === "draft" && hasPaymentStep ? (
                     <div className="space-y-3">
                       <AsyncButton type="button" variant="secondary" pending={pending} onClick={() => void calculatePrice()}>
-                        Calculer les frais
+                        {t("ex.fee.calculate")}
                       </AsyncButton>
                       <div className="grid grid-cols-12 gap-4">
                         <FeeSummary quote={quote} />
@@ -964,7 +971,7 @@ export function ApplicationJourney({
                       </span>
                     </a>
                   ) : null}
-                  {paymentDue && !config?.payment_enabled && !app.external_payment ? (
+                  {paymentDue && !config?.payment_enabled ? (
                     <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                       {t("journey.paymentUnavailable")}
                     </p>
@@ -1127,7 +1134,7 @@ function stepIcon(step: Step | undefined): LucideIcon {
   return stepIcons[step.icon ?? ""] ?? stepIcons[step.slug] ?? FileText;
 }
 
-type OptionCard = { value: string; label: string; badge?: string; help?: string; icon?: LucideIcon };
+type OptionCard = { value: string; label: string; badge?: string; help?: string; icon?: LucideIcon; disabled?: boolean };
 
 /** Cartes de choix façon Express54 : icône, libellé, pastille et aide, bordure du thème quand sélectionnée. */
 function OptionCards({
@@ -1151,14 +1158,14 @@ function OptionCards({
         return (
           <label
             key={option.value}
-            className={`relative flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors ${selected ? "border-theme-focus bg-theme-soft" : "border-gray-200 hover:border-gray-300"}`}
+            className={`relative flex items-start gap-3 rounded-xl border-2 p-4 transition-colors ${option.disabled ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-70" : selected ? "cursor-pointer border-theme-focus bg-theme-soft" : "cursor-pointer border-gray-200 hover:border-gray-300"}`}
           >
             <input
               type="radio"
               name={name}
               value={option.value}
               checked={selected}
-              disabled={disabled}
+              disabled={disabled || option.disabled}
               onChange={() => onChange(option.value)}
               className="radio-theme mt-0.5 size-4 shrink-0"
             />
