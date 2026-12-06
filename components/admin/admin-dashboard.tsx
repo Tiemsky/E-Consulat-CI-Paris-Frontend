@@ -16,7 +16,7 @@ type AdminStats = {
   period: { submitted: number; submitted_previous: number; new_accounts: number; pending_invitations: number };
   workload: { awaiting_agent: number; awaiting_supervisor: number; returned: number; aged: number; aged_after_days: number };
   processing: { decided: number; average_hours: number | null };
-  by_service: Array<{ service: string; total: number }>;
+  by_service: Array<{ service: string; service_en?: string; total: number }>;
   by_speed: { normal: number; premium: number };
   revenue_timeseries: Array<{ date: string; total: number }>;
   appointments: { today: number; next_7_days: number };
@@ -77,7 +77,7 @@ export function AdminDashboard() {
   const statusSlices = Object.entries(data?.applications.by_status ?? {})
     .filter(([, value]) => value > 0)
     .map(([status, value]) => ({ label: t(`status.${status}` as MessageKey), value, color: statusColors[status] ?? "#9ca3af" }));
-  const services = (data?.by_service ?? []).map((item) => ({ label: item.service, value: item.total }));
+  const services = (data?.by_service ?? []).map((item) => ({ label: locale === "en" ? (item.service_en || item.service) : item.service, value: item.total }));
 
   return (
     <>

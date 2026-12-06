@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { ExpressShell } from "@/components/express/express-shell";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { configurationLabel, localizedName, type NamedItem } from "@/lib/localized";
 import { AuthApiError, authRequest, type ApiEnvelope } from "@/lib/auth-api";
 
 type ApplicationStatus =
@@ -53,9 +54,9 @@ type CitizenApplication = {
 type ServiceConfiguration = {
   key: string;
   slug: string;
-  service?: { name_fr?: string; name?: string } | null;
-  sub_service?: { name_fr?: string; name?: string } | null;
-  operation?: { name_fr?: string; name?: string } | null;
+  service?: NamedItem | null;
+  sub_service?: NamedItem | null;
+  operation?: NamedItem | null;
   requires_appointment?: boolean;
 };
 
@@ -74,10 +75,10 @@ function formatDate(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
-function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[]): { service: string; subService: string } {
+function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[], locale: string): { service: string; subService: string } {
   const config = catalog.find((item) => item.key === application.service_configuration_key);
-  const service = config?.service?.name_fr ?? config?.service?.name ?? "-";
-  const subService = config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? config?.operation?.name ?? config?.sub_service?.name ?? "-";
+  const service = localizedName(config?.service, locale) ?? "-";
+  const subService = (config && configurationLabel(config, locale)) ?? "-";
   return { service, subService };
 }
 
@@ -97,7 +98,7 @@ function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
 
 export function CitizenDashboard() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user, authenticatedRequest, authenticatedDownload } = useAuth();
   const [applications, setApplications] = useState<CitizenApplication[]>([]);
   const [catalog, setCatalog] = useState<ServiceConfiguration[]>([]);
@@ -159,14 +160,14 @@ export function CitizenDashboard() {
         || (filter === "draft" && application.status === "draft")
         || (filter === "returned" && application.status === "returned")
         || (filter === "completed" && isComplete(application.status));
-      const names = serviceNames(application, catalog);
+      const names = serviceNames(application, catalog, locale);
       const matchesQuery = !normalizedQuery
         || names.service.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
         || names.subService.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
         || application.key.toLocaleLowerCase("fr-FR").includes(normalizedQuery);
       return matchesFilter && matchesQuery;
     });
-  }, [applications, catalog, filter, query]);
+  }, [applications, catalog, filter, query, locale]);
 
   async function downloadReceipt(application: CitizenApplication) {
     setDownloadingReceiptKey(application.key);
@@ -232,7 +233,7 @@ export function CitizenDashboard() {
 
   const nextAction = (() => {
     const named = (application: CitizenApplication) => {
-      const names = serviceNames(application, catalog);
+      const names = serviceNames(application, catalog, locale);
       return names.service === names.subService || names.service === "-" ? names.subService : `${names.service} · ${names.subService}`;
     };
     const open = (application: CitizenApplication) => `/dashboard/applications/${application.key}`;
@@ -330,7 +331,7 @@ export function CitizenDashboard() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredApplications.map((application, index) => {
-                  const names = serviceNames(application, catalog);
+                  const names = serviceNames(application, catalog, locale);
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
@@ -369,13 +370,13 @@ export function CitizenDashboard() {
           <div className="mt-3 space-y-2">
             {booked.map((application) => (
               <div key={application.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-4 py-3 text-sm">
-                <span className="font-medium text-gray-800">{serviceNames(application, catalog).subService} · {formatDate(application.appointment?.appointment_at)}</span>
+                <span className="font-medium text-gray-800">{serviceNames(application, catalog, locale).subService} · {formatDate(application.appointment?.appointment_at)}</span>
                 <button type="button" disabled={loadingSlots || bookingSlotKey !== null} onClick={() => void loadAvailableSlots(application)} className="text-xs font-semibold text-theme-link underline">{t("ex.appointment.viewBooking")}</button>
               </div>
             ))}
             {bookable.map((application) => (
               <div key={application.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm">
-                <span className="font-medium text-gray-800">{serviceNames(application, catalog).subService}</span>
+                <span className="font-medium text-gray-800">{serviceNames(application, catalog, locale).subService}</span>
                 <button type="button" disabled={loadingSlots || bookingSlotKey !== null} onClick={() => void loadAvailableSlots(application)} className="btn-theme rounded-lg px-3 py-1.5 text-xs font-semibold text-white">
                   {loadingSlots && appointmentApplicationKey === application.key ? <LoaderCircle className="size-3.5 animate-spin" /> : t("ex.appointment.bookNow")}
                 </button>

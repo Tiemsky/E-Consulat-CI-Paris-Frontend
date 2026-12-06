@@ -1,3 +1,5 @@
+import type { NamedItem } from "@/lib/localized";
+
 export type ApplicationStatus =
   | "draft" | "awaiting_payment" | "submitted" | "in_review" | "returned"
   | "approved" | "rejected" | "accepted" | "validated";
@@ -86,12 +88,13 @@ export type CatalogService = {
   key: string;
   slug: string;
   name?: string;
+  name_en?: string;
   name_fr?: string;
   configurations?: Array<{
     key: string;
     slug: string;
-    service?: { name_fr?: string; name?: string } | null;
-    sub_service?: { name_fr?: string; name?: string } | null;
-    operation?: { name_fr?: string; name?: string } | null;
+    service?: NamedItem | null;
+    sub_service?: NamedItem | null;
+    operation?: NamedItem | null;
   }>;
 };

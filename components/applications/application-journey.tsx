@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
-import { localized } from "@/lib/localized";
+import { configurationLabel, localized } from "@/lib/localized";
 import { PHOTO_KEY_RE, PhotoCropperModal } from "@/components/express/photo-cropper-modal";
 import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { useDocumentPreview } from "@/hooks/use-document-preview";
@@ -81,6 +81,7 @@ function pickupHelp(step: Step, locale: string): string | undefined {
   return (locale === "en" ? option?.description_en : option?.description_fr) || undefined;
 }
 
+type EmbassyPayment = { url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
 type Application = {
   key: string;
   status: string;
@@ -88,7 +89,8 @@ type Application = {
   form_schema: { steps: Step[] };
   service_configuration_key: string;
   documents: Array<{ key: string; field_key: string; mime_type?: string; size?: number }>;
-  external_payment?: { url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
+  external_payment?: EmbassyPayment | null;
+  embassy_payment?: EmbassyPayment | null;
   speed_type: string;
   delivery_type: string;
   applicant_capacity: string;
@@ -105,12 +107,16 @@ type Quote = {
   total_amount_minor: number;
   speed_type: string;
   delivery_type: string;
+  /** Montants (unités mineures) indexés par la `source` `fee.*` des champs `display`. */
+  display?: Record<string, number>;
 };
 const formatMoney = (minor: number, currency: string) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(minor / 100);
 /** Montant d'un champ `display` dont la `source` est de la forme `fee.*`. */
 function feeSourceAmount(source: string | undefined, quote: Quote | null): number | null {
   if (!quote || !source?.startsWith("fee.")) return null;
+  const mapped = quote.display?.[source];
+  if (typeof mapped === "number") return mapped;
   switch (source) {
     case "fee.service_fee":
       return quote.service_amount_minor;
@@ -533,12 +539,13 @@ export function ApplicationJourney({
           </div>
         </div>
       );
-    if (field.type === "embassy_payment_link")
-      return app?.external_payment ? (
+    if (field.type === "embassy_payment_link") {
+      const embassy = app?.embassy_payment ?? app?.external_payment ?? config?.embassy_payment ?? null;
+      return embassy ? (
         <div key={key} className={cell}>
           <a
             className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
-            href={app.external_payment.url}
+            href={embassy.url}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -547,6 +554,7 @@ export function ApplicationJourney({
           </a>
         </div>
       ) : null;
+    }
     if (field.type === "repeater") {
       const rows = Array.isArray(value) ? (value as Payload[]) : [];
       return (
@@ -723,7 +731,9 @@ export function ApplicationJourney({
                 ? field.type
                 : field.type === "phone"
                   ? "tel"
-                  : "text"
+                  : field.type === "time"
+                    ? "time"
+                    : "text"
             }
             value={String(value ?? "")}
             onChange={(e) =>
@@ -743,7 +753,7 @@ export function ApplicationJourney({
   }
   const stepTitle = (s: Step) => localized(s, "title", locale) ?? s.slug;
   const title =
-    [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" - ") || "Votre dossier consulaire";
+    (config && configurationLabel(config, locale)) || t("ex.application.defaultTitle");
   const lastStep = step >= total - 1;
   const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");

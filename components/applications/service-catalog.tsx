@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { localizedName, type NamedItem } from "@/lib/localized";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authRequest } from "@/lib/auth-api";
@@ -27,22 +28,25 @@ export type Configuration = {
   delivery_available?: boolean;
   pickup_available?: boolean;
   premium_available?: boolean;
-  sub_service?: { key: string; name_fr: string };
-  operation?: { name_fr: string };
+  service?: NamedItem;
+  sub_service?: NamedItem & { key: string };
+  operation?: NamedItem;
+  embassy_payment?: { url: string; provider: string; qr_payload?: string; receipt_field_key?: string } | null;
   /** Prestation payante (`paid`), gratuite (`free`) ou réglée hors plateforme (`external`). */
   pricing_type?: "paid" | "free" | "external";
   /** Tarifs en vigueur par vitesse ; `null` quand aucun tarif (gratuit, externe). */
   fees?: Partial<Record<"normal" | "premium", FeeAmounts | null>>;
 };
-type Service = {
+type Service = NamedItem & {
   key: string;
-  name_fr: string;
   configurations: Configuration[];
 };
 
 type Choice = {
   key: string;
   label: string;
+  /** Libellé français, stable d'une langue à l'autre : il choisit l'icône. */
+  iconLabel: string;
   href?: string;
   configuration?: Configuration;
   detailCount?: { kind: "operations" | "procedures"; count: number };
@@ -52,13 +56,16 @@ const root = "/dashboard/services";
 
 function branch(
   key: string,
-  label: string,
+  item: NamedItem,
   configurations: Configuration[],
   href: string,
+  locale: string,
 ): Choice {
+  const label = localizedName(item, locale) ?? key;
+  const iconLabel = item.name_fr ?? label;
   if (configurations.length === 1)
-    return { key, label, configuration: configurations[0] };
-  return { key, label, href, detailCount: { kind: "operations", count: configurations.length } };
+    return { key, label, iconLabel, configuration: configurations[0] };
+  return { key, label, iconLabel, href, detailCount: { kind: "operations", count: configurations.length } };
 }
 
 function subServices(service: Service) {
@@ -73,6 +80,7 @@ function subServices(service: Service) {
 
 function choices(
   services: Service[],
+  locale: string,
   service?: Service,
   subKey?: string,
 ): Choice[] {
@@ -81,18 +89,19 @@ function choices(
       const href = `${root}/${item.key}`;
       const groups = subServices(item);
       if (item.configurations.length === 1)
-        return branch(item.key, item.name_fr, item.configurations, href);
+        return branch(item.key, item, item.configurations, href, locale);
       const [onlyGroup] = groups.size === 1 ? Array.from(groups.values()) : [];
       if (onlyGroup)
-        return branch(item.key, item.name_fr, item.configurations, `${href}/${onlyGroup.key}`);
+        return branch(item.key, item, item.configurations, `${href}/${onlyGroup.key}`, locale);
       return groups.size
         ? {
             key: item.key,
-            label: item.name_fr,
+            label: localizedName(item, locale) ?? item.key,
+            iconLabel: item.name_fr ?? item.key,
             href,
             detailCount: { kind: "procedures", count: groups.size },
           }
-        : branch(item.key, item.name_fr, item.configurations, href);
+        : branch(item.key, item, item.configurations, href, locale);
     });
   }
 
@@ -102,11 +111,12 @@ function choices(
     : Array.from(subServices(service).values()).map((sub) =>
         branch(
           sub.key,
-          sub.name_fr,
+          sub,
           service.configurations.filter(
             (config) => config.sub_service?.key === sub.key,
           ),
           `${href}/${sub.key}`,
+          locale,
         ),
       );
   const operations = service.configurations.filter((config) =>
@@ -114,19 +124,20 @@ function choices(
   );
   return [
     ...groups,
-    ...operations.map((config) => ({
-      key: config.key,
-      label:
-        config.operation?.name_fr ??
-        config.sub_service?.name_fr ??
-        service.name_fr,
-      configuration: config,
-    })),
+    ...operations.map((config) => {
+      const named = config.operation ?? config.sub_service ?? service;
+      return {
+        key: config.key,
+        label: localizedName(named, locale) ?? config.slug,
+        iconLabel: named.name_fr ?? config.slug,
+        configuration: config,
+      };
+    }),
   ];
 }
 
 export function ServiceCatalog({ selection }: { selection: string[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user, isCheckingSession, authenticatedRequest } = useAuth();
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
@@ -178,19 +189,19 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
     (selection.length === 2 && !sub);
   const entries = invalid
     ? []
-    : choices(services, service, sub?.key).filter((item) =>
+    : choices(services, locale, service, sub?.key).filter((item) =>
         item.label
-          .toLocaleLowerCase("fr")
-          .includes(query.trim().toLocaleLowerCase("fr")),
+          .toLocaleLowerCase(locale)
+          .includes(query.trim().toLocaleLowerCase(locale)),
       );
   const singleSub = Boolean(service && subServices(service).size === 1);
   const backHref = sub && service && !singleSub ? `${root}/${service.key}` : service ? root : "/dashboard";
   const backLabel = sub && service && !singleSub
-    ? t("ex.service.backToService", { name: service.name_fr })
+    ? t("ex.service.backToService", { name: localizedName(service, locale) ?? service.key })
     : service
       ? t("ex.service.backToServices")
       : t("ex.sidebar.home");
-  const title = (singleSub ? service?.name_fr : sub?.name_fr) ?? service?.name_fr ?? t("ex.sidebar.services");
+  const title = localizedName(singleSub ? service : sub, locale) ?? localizedName(service, locale) ?? t("ex.sidebar.services");
   const subtitle = sub ? t("ex.operation.pageSubtitle") : t("ex.service.selectService");
 
   return (
@@ -225,7 +236,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           <div className="procedure-grid">
             {entries.map((item) => {
               const config = item.configuration;
-              const Icon = iconForLabel(item.label);
+              const Icon = iconForLabel(item.iconLabel);
               const active = config?.status === "active";
               const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;

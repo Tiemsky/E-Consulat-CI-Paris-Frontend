@@ -4,13 +4,14 @@ import { useState, type FormEvent } from "react";
 import { Check, LoaderCircle, Search } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { configurationLabel, localizedName, type NamedItem } from "@/lib/localized";
 import { EmptyBlock, ErrorBanner, Field, LoadingBlock, PageHeader, Panel, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { AuthApiError } from "@/lib/auth-api";
 import type { MessageKey } from "@/lib/i18n/messages";
 
-type NavItem = { name?: string; name_fr?: string } | null;
+type NavItem = NamedItem | null;
 
 type ConfigurationSummary = {
   key: string;
@@ -72,18 +73,16 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyles[status] ?? statusStyles.draft}`}>{t(`svc.status.${status}` as MessageKey)}</span>;
 }
 
-function family(configuration: ConfigurationSummary): string {
-  return configuration.service?.name_fr ?? configuration.service?.name ?? configuration.slug;
+function family(configuration: ConfigurationSummary, locale: string): string {
+  return localizedName(configuration.service, locale) ?? configuration.slug;
 }
 
-function label(configuration: ConfigurationSummary): string {
-  const name = (item: NavItem) => item?.name_fr ?? item?.name;
-  const parts = [name(configuration.sub_service), name(configuration.operation)].filter((part, index, all): part is string => Boolean(part) && all.indexOf(part) === index);
-  return parts.length > 0 ? parts.join(" · ") : (name(configuration.service) ?? configuration.slug);
+function label(configuration: ConfigurationSummary, locale: string): string {
+  return configurationLabel(configuration, locale) ?? configuration.slug;
 }
 
 export function ServiceManagement() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -91,9 +90,9 @@ export function ServiceManagement() {
   const configurations = list.data ?? [];
 
   const needle = search.trim().toLocaleLowerCase("fr-FR");
-  const filtered = configurations.filter((item) => (status === "" || item.status === status) && (needle === "" || `${label(item)} ${family(item)}`.toLocaleLowerCase("fr-FR").includes(needle)));
+  const filtered = configurations.filter((item) => (status === "" || item.status === status) && (needle === "" || `${label(item, locale)} ${family(item, locale)}`.toLocaleLowerCase("fr-FR").includes(needle)));
   const groups = new Map<string, ConfigurationSummary[]>();
-  for (const item of filtered) groups.set(family(item), [...(groups.get(family(item)) ?? []), item]);
+  for (const item of filtered) groups.set(family(item, locale), [...(groups.get(family(item, locale)) ?? []), item]);
 
   return (
     <>
@@ -126,7 +125,7 @@ export function ServiceManagement() {
                     <li key={configuration.key}>
                       <button type="button" aria-current={selected === configuration.key} onClick={() => setSelected(configuration.key)} className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-gray-50 ${selected === configuration.key ? "bg-theme-tint" : ""}`}>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold leading-snug text-gray-900">{label(configuration)}</span>
+                          <span className="block text-sm font-semibold leading-snug text-gray-900">{label(configuration, locale)}</span>
                           {!configuration.has_published_form ? <span className="block text-xs text-amber-800">{t("svc.no-form")}</span> : null}
                         </span>
                         <StatusBadge status={configuration.status} />
@@ -152,7 +151,7 @@ const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDa
 
 function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey: string; onChanged: () => void }) {
   const { authenticatedRequest } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const base = `/admin/service-configurations/${configurationKey}`;
   const detail = useApiResource<ConfigurationDetail>(base);
   const [pending, setPending] = useState<string | null>(null);
@@ -209,9 +208,9 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
 
       <Panel>
         <div className="space-y-2 p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{family(configuration)}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{family(configuration, locale)}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-gray-900">{label(configuration)}</h2>
+            <h2 className="text-xl font-bold text-gray-900">{label(configuration, locale)}</h2>
             <div className="flex items-center gap-2">
               <StatusBadge status={configuration.status} />
               <select aria-label={t("admin.services.status")} value={configuration.status} disabled={pending === "status"} onChange={(event) => void mutate("status", () => authenticatedRequest(base, { method: "PATCH", body: { status: event.target.value } }), t("admin.services.saved"))} className="h-10 rounded-md border border-input bg-white px-2.5 text-sm">
