@@ -1,5 +1,6 @@
 "use client";
 
+import { intlTag } from "@/lib/i18n/translate";
 import { Pagination, StatusPill } from "@/components/shared/ui-kit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -72,7 +73,7 @@ function formatDate(value: string | null | undefined): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(intlTag(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
 function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[], locale: string): { service: string; subService: string } {
@@ -139,12 +140,12 @@ export function CitizenDashboard() {
       if (caught instanceof AuthApiError && caught.status === 401) {
         router.replace("/login");
       } else {
-        setError(caught instanceof Error ? caught.message : "Le chargement de vos démarches a échoué.");
+        setError(caught instanceof Error ? caught.message : t("dash.loadFailed"));
       }
     } finally {
       setLoading(false);
     }
-  }, [authenticatedRequest, router]);
+  }, [authenticatedRequest, router, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -153,7 +154,7 @@ export function CitizenDashboard() {
   }, [loadDashboard, user]);
 
   const filteredApplications = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("fr-FR");
+    const normalizedQuery = query.trim().toLocaleLowerCase(locale);
     return applications.filter((application) => {
       const matchesFilter = filter === "all"
         || (filter === "in_progress" && isProcessing(application.status))
@@ -162,9 +163,9 @@ export function CitizenDashboard() {
         || (filter === "completed" && isComplete(application.status));
       const names = serviceNames(application, catalog, locale);
       const matchesQuery = !normalizedQuery
-        || names.service.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
-        || names.subService.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
-        || application.key.toLocaleLowerCase("fr-FR").includes(normalizedQuery);
+        || names.service.toLocaleLowerCase(locale).includes(normalizedQuery)
+        || names.subService.toLocaleLowerCase(locale).includes(normalizedQuery)
+        || application.key.toLocaleLowerCase(locale).includes(normalizedQuery);
       return matchesFilter && matchesQuery;
     });
   }, [applications, catalog, filter, query, locale]);
@@ -177,13 +178,13 @@ export function CitizenDashboard() {
       const objectUrl = URL.createObjectURL(pdf);
       const downloadLink = document.createElement("a");
       downloadLink.href = objectUrl;
-      downloadLink.download = `recepisse-${application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}.pdf`;
+      downloadLink.download = `recepisse-${application.key.slice(0, 8).toLocaleUpperCase()}.pdf`;
       document.body.append(downloadLink);
       downloadLink.click();
       downloadLink.remove();
       URL.revokeObjectURL(objectUrl);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Le récépissé n’a pas pu être téléchargé.");
+      setError(caught instanceof Error ? caught.message : t("dash.receiptFailed"));
     } finally {
       setDownloadingReceiptKey(null);
     }
@@ -201,7 +202,7 @@ export function CitizenDashboard() {
       );
       setAvailableSlots(response.data ?? []);
     } catch (caught) {
-      setAppointmentError(caught instanceof Error ? caught.message : "Les créneaux n’ont pas pu être chargés.");
+      setAppointmentError(caught instanceof Error ? caught.message : t("dash.slotsFailed"));
     } finally {
       setLoadingSlots(false);
     }
@@ -221,7 +222,7 @@ export function CitizenDashboard() {
       setAppointmentApplicationKey(null);
       setAvailableSlots([]);
     } catch (caught) {
-      setAppointmentError(caught instanceof Error ? caught.message : "La réservation n’a pas abouti. Réessayez.");
+      setAppointmentError(caught instanceof Error ? caught.message : t("dash.bookFailed"));
     } finally {
       setBookingSlotKey(null);
     }
@@ -336,7 +337,7 @@ export function CitizenDashboard() {
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
                       <td data-label={t("ex.table.number")} className="px-4 py-3 tabular-nums text-muted-foreground">{(currentPage - 1) * perPage + index + 1}</td>
-                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
+                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase()}</td>
                       <td data-label={t("ex.table.service")} className="px-4 py-3 text-foreground">{names.service}</td>
                       <td data-label={t("ex.table.subservice")} className="px-4 py-3 text-gray-600">{names.subService}</td>
                       <td data-label={t("ex.table.status")} className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>

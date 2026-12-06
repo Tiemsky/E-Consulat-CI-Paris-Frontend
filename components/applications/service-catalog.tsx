@@ -173,10 +173,10 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
         "/applications",
         { body: { service_configuration_key: config.key } },
       );
-      if (!result.data) throw new Error("Le dossier n’a pas pu être créé.");
+      if (!result.data) throw new Error(t("catalog.createFailedNoData"));
       router.push(`/dashboard/applications/${result.data.key}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "La création a échoué.");
+      setError(e instanceof Error ? e.message : t("catalog.createFailed"));
       setPending("");
     }
   }

@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { AsyncButton, FormAlert, PasswordField } from "@/components/auth/auth-form";
 import { PasswordChecklist, PasswordMismatch } from "@/components/auth/password-checklist";
 import { canSubmitPassword } from "@/lib/password-rules";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { StaffShell } from "@/components/staff/staff-shell";
 import { ExpressPageTitle, ExpressShell } from "@/components/express/express-shell";
@@ -23,6 +24,7 @@ function splitName(user: AuthUser | null | undefined): { first: string; last: st
 
 export default function AccountSecurityPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const { user, isCheckingSession, clearSession, authenticatedRequest, updateUser } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -52,7 +54,7 @@ export default function AccountSecurityPage() {
       setLastNameDraft(null);
       setProfileSaved(true);
     } catch (caught) {
-      setProfileError(caught instanceof AuthApiError ? caught : new AuthApiError("La mise à jour du profil a échoué.", 0));
+      setProfileError(caught instanceof AuthApiError ? caught : new AuthApiError(t("profile.updateFailed"), 0));
     } finally {
       setProfilePending(false);
     }
@@ -67,7 +69,7 @@ export default function AccountSecurityPage() {
     setError(null);
     setLocalError("");
     if (newPassword !== confirmation) {
-      setLocalError("Les deux nouveaux mots de passe ne correspondent pas.");
+      setLocalError(t("profile.passwordMismatch"));
       return;
     }
 
@@ -82,30 +84,30 @@ export default function AccountSecurityPage() {
         },
       });
       clearSession();
-      setSessionStorageValue("econsulat.auth-notice", "Votre mot de passe a été modifié. Vous pouvez vous connecter.");
+      setSessionStorageValue("econsulat.auth-notice", t("auth.reset.notice"));
       router.replace("/login");
     } catch (caught) {
-      setError(caught instanceof AuthApiError ? caught : new AuthApiError("La modification du mot de passe a échoué.", 0));
+      setError(caught instanceof AuthApiError ? caught : new AuthApiError(t("profile.passwordFailed"), 0));
     } finally {
       setPending(false);
     }
   }
 
   if (isCheckingSession || !user) {
-    return <main className="grid min-h-screen place-items-center bg-[#f7f8f2] text-sm text-[#53675b]">Vérification de votre session…</main>;
+    return <main className="grid min-h-screen place-items-center bg-[#f7f8f2] text-sm text-[#53675b]">{t("profile.loading")}</main>;
   }
 
   const form = (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error ? <FormAlert>{error.message}</FormAlert> : null}
       {localError ? <FormAlert>{localError}</FormAlert> : null}
-      <PasswordField label="Mot de passe actuel" name="current_password" autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} error={firstFieldError(error, "current_password")} />
-      <PasswordField label="Nouveau mot de passe" name="new_password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} error={firstFieldError(error, "new_password")} minLength={10} />
-      <PasswordField label="Confirmer le nouveau mot de passe" name="new_password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} minLength={10} />
+      <PasswordField label={t("profile.currentPassword")} name="current_password" autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} error={firstFieldError(error, "current_password")} />
+      <PasswordField label={t("auth.reset.newPassword")} name="new_password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} error={firstFieldError(error, "new_password")} minLength={10} />
+      <PasswordField label={t("profile.confirmNew")} name="new_password_confirmation" autoComplete="new-password" value={confirmation} onChange={setConfirmation} minLength={10} />
       <PasswordMismatch password={newPassword} confirmation={confirmation} />
       <PasswordChecklist value={newPassword} />
-      <AsyncButton pending={pending} disabled={!canSubmitPassword(newPassword, confirmation)} pendingLabel="Mise à jour…">Modifier le mot de passe</AsyncButton>
-      <Link href="/" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#145c40]">Annuler</Link>
+      <AsyncButton pending={pending} disabled={!canSubmitPassword(newPassword, confirmation)} pendingLabel={t("auth.reset.updating")}>{t("profile.changePassword")}</AsyncButton>
+      <Link href="/" className="inline-flex min-h-10 w-full items-center justify-center text-sm font-medium text-[#53675b] hover:text-[#145c40]">{t("common.cancel")}</Link>
     </form>
   );
 
@@ -113,38 +115,38 @@ export default function AccountSecurityPage() {
 
   const content = (
     <>
-      <ExpressPageTitle title="Mon profil" subtitle="Vos informations et la sécurité de votre compte." />
+      <ExpressPageTitle title={t("profile.title")} subtitle={t("profile.subtitle")} />
       <div className="mx-auto max-w-xl space-y-6">
         <section className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <span className="bg-theme-icon-bg grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white">{user.name.trim().charAt(0).toLocaleUpperCase("fr-FR")}</span>
+          <span className="bg-theme-icon-bg grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white">{user.name.trim().charAt(0).toLocaleUpperCase()}</span>
           <div className="min-w-0">
             <p className="truncate text-lg font-bold text-gray-800">{user.name}</p>
             <p className="truncate text-sm text-muted-foreground">{user.email}</p>
           </div>
         </section>
         <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">Modifier mon nom</h2>
+          <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">{t("profile.editName")}</h2>
           <form onSubmit={handleProfile} className="mt-4 space-y-4">
             {profileError ? <FormAlert>{profileError.message}</FormAlert> : null}
-            {profileSaved ? <p role="status" className="text-sm font-medium text-[#17603e]">Votre nom a été mis à jour.</p> : null}
+            {profileSaved ? <p role="status" className="text-sm font-medium text-[#17603e]">{t("profile.nameSaved")}</p> : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="profile-last-name" className="mb-1.5 block text-sm font-medium text-gray-800">Nom</label>
+                <label htmlFor="profile-last-name" className="mb-1.5 block text-sm font-medium text-gray-800">{t("auth.lastName")}</label>
                 <input id="profile-last-name" name="last_name" autoComplete="family-name" required maxLength={100} className="field-input" value={lastNameDraft ?? names.last} onChange={(event) => { setLastNameDraft(event.target.value); setProfileSaved(false); }} />
                 {firstFieldError(profileError, "last_name") ? <p className="mt-1 text-xs text-red-800">{firstFieldError(profileError, "last_name")}</p> : null}
               </div>
               <div>
-                <label htmlFor="profile-first-name" className="mb-1.5 block text-sm font-medium text-gray-800">Prénoms</label>
+                <label htmlFor="profile-first-name" className="mb-1.5 block text-sm font-medium text-gray-800">{t("auth.firstName")}</label>
                 <input id="profile-first-name" name="first_name" autoComplete="given-name" required maxLength={100} className="field-input" value={firstNameDraft ?? names.first} onChange={(event) => { setFirstNameDraft(event.target.value); setProfileSaved(false); }} />
                 {firstFieldError(profileError, "first_name") ? <p className="mt-1 text-xs text-red-800">{firstFieldError(profileError, "first_name")}</p> : null}
               </div>
             </div>
-            <AsyncButton pending={profilePending} pendingLabel="Enregistrement…">Enregistrer</AsyncButton>
+            <AsyncButton pending={profilePending} pendingLabel={t("profile.saving")}>{t("common.save")}</AsyncButton>
           </form>
         </section>
         <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">Modifier le mot de passe</h2>
-          <p className="mb-5 text-sm text-muted-foreground">Après cette modification, les sessions ouvertes sur vos appareils seront fermées.</p>
+          <h2 className="border-theme mb-2 border-b-2 pb-3 text-xl font-semibold text-gray-800">{t("profile.changePassword")}</h2>
+          <p className="mb-5 text-sm text-muted-foreground">{t("profile.afterChange")}</p>
           {form}
         </section>
       </div>

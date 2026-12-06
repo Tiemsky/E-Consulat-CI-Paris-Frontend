@@ -1,5 +1,7 @@
 "use client";
 
+import { translate } from "@/lib/i18n/translate";
+
 import {
   createContext,
   useCallback,
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await authRequest<AuthSession>("/auth/login", {
         body: { email, password, remember_me: rememberMe, device_name: "web" },
       });
-      if (!response.data) throw new Error("La session n’a pas pu être créée.");
+      if (!response.data) throw new Error(translate("auth.sessionCreateFailed"));
 
       setUser(response.data.user);
       setAccessToken(response.data.access_token);
@@ -102,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const authenticatedRequest = useCallback(
     async <T,>(path: string, options: { method?: HttpMethod; body?: unknown } = {}) => {
-      if (!accessToken) throw new AuthApiError("Votre session a expiré. Reconnectez-vous.", 401);
+      if (!accessToken) throw new AuthApiError(translate("auth.sessionExpired"), 401);
 
       try {
         return await authRequest<T>(path, { ...options, accessToken, onResponseHeaders: renewWhenExpiringSoon });
@@ -122,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const authenticatedDownload = useCallback(
     async (path: string, options: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<Blob> => {
-      if (!accessToken) throw new AuthApiError("Votre session a expiré. Reconnectez-vous.", 401);
+      if (!accessToken) throw new AuthApiError(translate("auth.sessionExpired"), 401);
 
       try {
         return await authDownload(path, accessToken, options);

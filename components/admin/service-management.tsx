@@ -1,5 +1,6 @@
 "use client";
 
+import { intlTag } from "@/lib/i18n/translate";
 import { useState, type FormEvent } from "react";
 import { Check, LoaderCircle, Search } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -89,8 +90,8 @@ export function ServiceManagement() {
   const list = useApiResource<ConfigurationSummary[]>("/admin/service-configurations?per_page=100");
   const configurations = list.data ?? [];
 
-  const needle = search.trim().toLocaleLowerCase("fr-FR");
-  const filtered = configurations.filter((item) => (status === "" || item.status === status) && (needle === "" || `${label(item, locale)} ${family(item, locale)}`.toLocaleLowerCase("fr-FR").includes(needle)));
+  const needle = search.trim().toLocaleLowerCase(locale);
+  const filtered = configurations.filter((item) => (status === "" || item.status === status) && (needle === "" || `${label(item, locale)} ${family(item, locale)}`.toLocaleLowerCase(locale).includes(needle)));
   const groups = new Map<string, ConfigurationSummary[]>();
   for (const item of filtered) groups.set(family(item, locale), [...(groups.get(family(item, locale)) ?? []), item]);
 
@@ -147,7 +148,7 @@ export function ServiceManagement() {
 const emptyFee = { speed_type: "normal", currency: "EUR", service_fee: "", platform_fee: "", delivery_fee: "", effective_from: "", effective_until: "" };
 const amountPattern = "[0-9]+([.,][0-9]{1,2})?";
 const toMinor = (value: string) => Math.round(Number(value.replace(",", ".")) * 100);
-const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString("fr-FR") : "—");
+const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString(intlTag()) : "—");
 
 function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey: string; onChanged: () => void }) {
   const { authenticatedRequest } = useAuth();
@@ -199,7 +200,7 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
   if (!configuration) return <ErrorBanner message={detail.error} onRetry={() => void detail.reload()} />;
 
   const tr = t;
-  const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount / 100);
+  const money = (amount: number, currency: string) => new Intl.NumberFormat(intlTag(), { style: "currency", currency }).format(amount / 100);
 
   return (
     <div className="space-y-6">

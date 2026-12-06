@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AsyncButton, FormAlert, FormSuccess, OtpField } from "@/components/auth/auth-form";
 import { authRequest, AuthApiError } from "@/lib/auth-api";
@@ -10,6 +11,7 @@ import { removeSessionStorageValue, useSessionStorageValue, setSessionStorageVal
 
 export default function VerifyEmailPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const email = useSessionStorageValue("econsulat.pending-email");
   const [otp, setOtp] = useState("");
   const [pendingAction, setPendingAction] = useState<"verify" | "resend" | null>(null);
@@ -30,10 +32,10 @@ export default function VerifyEmailPage() {
     try {
       await authRequest("/auth/verify-email", { body: { email, otp } });
       removeSessionStorageValue("econsulat.pending-email");
-      setSessionStorageValue("econsulat.auth-notice", "Votre adresse e-mail est confirmée. Vous pouvez vous connecter.");
+      setSessionStorageValue("econsulat.auth-notice", t("auth.verify.notice"));
       router.push("/login");
     } catch (caught) {
-      setError(caught instanceof AuthApiError ? caught.message : "La confirmation a échoué. Réessayez.");
+      setError(caught instanceof AuthApiError ? caught.message : t("auth.verify.failed"));
     } finally {
       setPendingAction(null);
     }
@@ -45,27 +47,27 @@ export default function VerifyEmailPage() {
     setSuccess("");
     try {
       await authRequest("/auth/resend-code", { body: { email } });
-      setSuccess("Si votre compte doit être confirmé, un nouveau code vient d’être envoyé.");
+      setSuccess(t("auth.verify.resent"));
       setSecondsLeft(60);
     } catch (caught) {
-      setError(caught instanceof AuthApiError ? caught.message : "Le code n’a pas pu être envoyé.");
+      setError(caught instanceof AuthApiError ? caught.message : t("auth.code.sendFailed"));
     } finally {
       setPendingAction(null);
     }
   }
 
   return (
-    <AuthShell eyebrow="Confirmation de l’adresse" title="Consultez votre e-mail" description={email ? <>Nous avons envoyé un code à <strong className="break-all font-semibold text-[#30483a]">{email}</strong>. Saisissez-le pour activer votre espace.</> : "Saisissez l’adresse e-mail associée à votre compte pour confirmer votre espace."} footer={<Link href="/register" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">Modifier l’adresse e-mail</Link>}>
-      {!email ? <FormAlert>L’adresse e-mail manque dans le lien. Reprenez la création de votre compte.</FormAlert> : null}
+    <AuthShell eyebrow={t("auth.verify.eyebrow")} title={t("auth.verify.title")} description={email ? <>{t("auth.verify.sentTo", { email: "\u0000" }).split("\u0000").flatMap((part, index) => index === 0 ? [part] : [<strong key="email" className="break-all font-semibold text-[#30483a]">{email}</strong>, part])}</> : t("auth.verify.noEmail")} footer={<Link href="/register" className="font-semibold text-[#145c40] underline-offset-4 hover:underline">{t("auth.verify.change")}</Link>}>
+      {!email ? <FormAlert>{t("auth.verify.missing")}</FormAlert> : null}
       <form onSubmit={handleVerify} className="space-y-5">
         {error ? <FormAlert>{error}</FormAlert> : null}
         {success ? <FormSuccess>{success}</FormSuccess> : null}
         <OtpField value={otp} onChange={setOtp} />
-        <AsyncButton pending={pendingAction === "verify"} pendingLabel="Vérification…" disabled={!email || otp.length !== 6 || pendingAction !== null}>Confirmer mon adresse</AsyncButton>
+        <AsyncButton pending={pendingAction === "verify"} pendingLabel={t("auth.verify.pending")} disabled={!email || otp.length !== 6 || pendingAction !== null}>{t("auth.verify.submit")}</AsyncButton>
       </form>
       <div className="mt-4">
-        <AsyncButton type="button" variant="secondary" pending={pendingAction === "resend"} pendingLabel="Envoi du code…" disabled={!email || secondsLeft > 0 || pendingAction !== null} onClick={handleResend}>
-          {secondsLeft > 0 ? `Renvoyer le code dans ${secondsLeft} s` : "Renvoyer le code"}
+        <AsyncButton type="button" variant="secondary" pending={pendingAction === "resend"} pendingLabel={t("auth.forgot.pending")} disabled={!email || secondsLeft > 0 || pendingAction !== null} onClick={handleResend}>
+          {secondsLeft > 0 ? t("auth.resend.wait", { seconds: secondsLeft }) : t("auth.resend")}
         </AsyncButton>
       </div>
     </AuthShell>

@@ -1,4 +1,5 @@
 "use client";
+import { intlTag } from "@/lib/i18n/translate";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { configurationLabel, localized } from "@/lib/localized";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { PHOTO_KEY_RE, PhotoCropperModal } from "@/components/express/photo-cropper-modal";
 import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { useDocumentPreview } from "@/hooks/use-document-preview";
@@ -111,7 +113,7 @@ type Quote = {
   display?: Record<string, number>;
 };
 const formatMoney = (minor: number, currency: string) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(minor / 100);
+  new Intl.NumberFormat(intlTag(), { style: "currency", currency }).format(minor / 100);
 /** Montant d'un champ `display` dont la `source` est de la forme `fee.*`. */
 function feeSourceAmount(source: string | undefined, quote: Quote | null): number | null {
   if (!quote || !source?.startsWith("fee.")) return null;
@@ -416,7 +418,7 @@ export function ApplicationJourney({
         );
         if (missing)
           throw new Error(
-            "Complétez le champ : " + (localized(missing, "label", locale) ?? missing.field_key),
+            t("journey.missingField", { field: localized(missing, "label", locale) ?? missing.field_key }),
           );
       }
       if (kind === "next" && !editable) {
@@ -786,7 +788,7 @@ export function ApplicationJourney({
             <div className="mb-8 border-b border-border pb-6">
               <h1 className="text-3xl font-medium tracking-tight text-foreground">{title}</h1>
               <p className="mt-2 text-sm text-gray-600">
-                {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · {statusLabel(app.status)}
+                {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase()} · {statusLabel(app.status)}
               </p>
             </div>
             {app.status === "returned" ? (
@@ -815,7 +817,7 @@ export function ApplicationJourney({
               </div>
             ) : null}
 
-            <ol className="journey-progress" aria-label="Étapes">
+            <ol className="journey-progress" aria-label={t("journey.steps")}>
               {steps.map((s, i) => (
                 <li key={s.slug} aria-current={step === i ? "step" : undefined} data-complete={i < step}>
                   <span className="journey-step-number" aria-hidden="true">{i < step ? <Check className="size-4" /> : i + 1}</span>
@@ -867,7 +869,7 @@ export function ApplicationJourney({
                           {
                             field_key: k,
                             type: i === 2 ? "date" : "text",
-                            label_fr: ["Prénoms du bénéficiaire", "Nom du bénéficiaire", "Date de naissance", "Lien de représentation"][i],
+                            label_fr: t(["journey.beneficiary.firstNames", "journey.beneficiary.familyName", "journey.beneficiary.birthDate", "journey.beneficiary.relationship"][i] as MessageKey),
                           },
                           (options.third_party_details as Payload) ?? {},
                           (v) => setOptions({ ...options, third_party_details: v }),
@@ -875,7 +877,7 @@ export function ApplicationJourney({
                         ),
                       )}
                       {renderField(
-                        { field_key: "representation_proof", type: "file", label_fr: "Justificatif de représentation" },
+                        { field_key: "representation_proof", type: "file", label_fr: t("journey.beneficiary.proof") },
                         payload,
                         setPayload,
                       )}
@@ -946,7 +948,7 @@ export function ApplicationJourney({
                     </div>
                   ) : null}
                   <p className="text-sm text-muted-foreground">
-                    Relisez les informations et vérifiez les justificatifs dans chaque étape. Le consulat contrôlera votre dossier après son dépôt.
+                    {t("journey.reviewHint")}
                   </p>
                   {app.external_payment ? (
                     <a
@@ -964,12 +966,12 @@ export function ApplicationJourney({
                   ) : null}
                   {paymentDue && !config?.payment_enabled && !app.external_payment ? (
                     <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                      Le paiement en ligne n’est pas disponible pour cette prestation. Contactez le consulat.
+                      {t("journey.paymentUnavailable")}
                     </p>
                   ) : null}
                   {!editable ? (
                     <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-                      Votre dossier est en suivi. Les modifications seront possibles si le consulat vous demande des corrections.
+                      {t("journey.followed")}
                     </p>
                   ) : null}
                 </div>
