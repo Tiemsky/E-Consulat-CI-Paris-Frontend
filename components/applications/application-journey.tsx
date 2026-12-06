@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/localized";
 import { PHOTO_KEY_RE, PhotoCropperModal } from "@/components/express/photo-cropper-modal";
 import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { useDocumentPreview } from "@/hooks/use-document-preview";
@@ -53,16 +54,21 @@ type Field = {
   field_key: string;
   type: string;
   label_fr?: string;
+  label_en?: string;
   label?: string;
+  help_text_fr?: string;
+  help_text_en?: string;
   description_fr?: string;
+  description_en?: string;
   laravel_rules?: string[];
   conditional?: Condition;
-  options?: Array<{ value: string; label_fr?: string; label?: string; description_fr?: string; description_en?: string }>;
+  options?: Array<{ value: string; label_fr?: string; label_en?: string; label?: string; description_fr?: string; description_en?: string }>;
   sub_fields?: Field[];
   source?: string;
 };
 type Step = {
   title_fr?: string;
+  title_en?: string;
   icon?: string;
   slug: string;
   enabled?: boolean;
@@ -404,7 +410,7 @@ export function ApplicationJourney({
         );
         if (missing)
           throw new Error(
-            "Complétez le champ : " + (missing.label_fr ?? missing.field_key),
+            "Complétez le champ : " + (localized(missing, "label", locale) ?? missing.field_key),
           );
       }
       if (kind === "next" && !editable) {
@@ -500,15 +506,14 @@ export function ApplicationJourney({
     const context = current?.contributes_to_payload === false ? { ...payload, ...options } : payload;
     if (!visible(field.conditional, context)) return null;
     const key = field.field_key,
-      label = field.label_fr ?? field.label ?? key;
+      label = localized(field, "label", locale) ?? field.label ?? key;
     const value = values[key];
     const required =
       field.validation?.isRequired ?? field.laravel_rules?.includes("required");
     const cell = spanClass(field.column_span ?? defaultSpan);
     const asterisk = required ? <span className="ml-1 text-red-500">*</span> : null;
-    const help = field.description_fr ? (
-      <p className="mt-1 text-sm text-muted-foreground">{field.description_fr}</p>
-    ) : null;
+    const helpText = localized(field, "help_text", locale) ?? localized(field, "description", locale);
+    const help = helpText ? <p className="mt-1 text-sm text-muted-foreground">{helpText}</p> : null;
     if (field.type === "display" && field.source?.startsWith("fee.")) {
       const amount = feeSourceAmount(field.source, shownQuote);
       return amount === null || !shownQuote ? null : (
@@ -618,7 +623,7 @@ export function ApplicationJourney({
             onChange={(v) => setValues({ ...values, [key]: v })}
             options={field.options.map((o) => ({
               value: o.value,
-              label: o.label_fr ?? o.label ?? o.value,
+              label: localized(o, "label", locale) ?? o.label ?? o.value,
             }))}
           />
           {help}
@@ -686,7 +691,7 @@ export function ApplicationJourney({
             <option value="">{t("ex.form.selectOption")}</option>
             {field.options?.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label_fr ?? o.label ?? o.value}
+                {localized(o, "label", locale) ?? o.label ?? o.value}
               </option>
             ))}
           </select>
@@ -736,7 +741,7 @@ export function ApplicationJourney({
       </div>
     );
   }
-  const stepTitle = (s: Step) => s.title_fr ?? s.slug;
+  const stepTitle = (s: Step) => localized(s, "title", locale) ?? s.slug;
   const title =
     [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" - ") || "Votre dossier consulaire";
   const lastStep = step >= total - 1;

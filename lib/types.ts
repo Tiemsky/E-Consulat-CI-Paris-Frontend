@@ -36,12 +36,13 @@ export type SchemaField = {
   field_key: string;
   type: string;
   label_fr?: string;
+  label_en?: string;
   label?: string;
-  options?: Array<{ value: string; label_fr?: string; label?: string }>;
+  options?: Array<{ value: string; label_fr?: string; label_en?: string; label?: string }>;
   sub_fields?: SchemaField[];
 };
 
-export type SchemaStep = { slug: string; title_fr?: string; fields: SchemaField[] };
+export type SchemaStep = { slug: string; title_fr?: string; title_en?: string; fields: SchemaField[] };
 
 export type StaffStats = {
   total: number;

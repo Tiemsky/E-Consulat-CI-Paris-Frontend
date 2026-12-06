@@ -1,17 +1,18 @@
 "use client";
 
 import { useI18n } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/localized";
 import type { SchemaField, SchemaStep } from "@/lib/types";
 
 const hiddenTypes = new Set(["file", "image", "document", "upload", "signature"]);
 
-function fieldLabel(field: SchemaField): string {
-  return field.label_fr ?? field.label ?? field.field_key;
+function fieldLabel(field: SchemaField, locale: string): string {
+  return localized(field, "label", locale) ?? field.label ?? field.field_key;
 }
 
-function optionLabel(field: SchemaField, value: unknown): string {
+function optionLabel(field: SchemaField, value: unknown, locale: string): string {
   const option = field.options?.find((item) => item.value === value);
-  return option ? (option.label_fr ?? option.label ?? String(value)) : String(value);
+  return option ? (localized(option, "label", locale) ?? option.label ?? String(value)) : String(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -19,7 +20,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function ValueView({ field, value }: { field: SchemaField; value: unknown }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   if (typeof value === "boolean") return <>{value ? t("common.yes") : t("common.no")}</>;
   if (Array.isArray(value)) {
@@ -34,10 +35,10 @@ function ValueView({ field, value }: { field: SchemaField; value: unknown }) {
         </ol>
       );
     }
-    return <>{value.map((item) => optionLabel(field, item)).join(", ")}</>;
+    return <>{value.map((item) => optionLabel(field, item, locale)).join(", ")}</>;
   }
   if (isRecord(value)) return <>{Object.values(value).map(String).join(" · ")}</>;
-  return <>{optionLabel(field, value)}</>;
+  return <>{optionLabel(field, value, locale)}</>;
 }
 
 function visibleFields(fields: SchemaField[], payload: Record<string, unknown>): SchemaField[] {
@@ -45,13 +46,14 @@ function visibleFields(fields: SchemaField[], payload: Record<string, unknown>):
 }
 
 function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record<string, unknown> }) {
+  const { locale } = useI18n();
   const visible = visibleFields(fields, payload);
 
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {visible.map((field) => (
         <div key={field.field_key} className="min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-[.12em] text-muted-foreground">{fieldLabel(field)}</dt>
+          <dt className="text-xs font-bold uppercase tracking-[.12em] text-muted-foreground">{fieldLabel(field, locale)}</dt>
           <dd className="mt-1 break-words text-sm text-gray-800"><ValueView field={field} value={payload[field.field_key]} /></dd>
         </div>
       ))}
@@ -61,11 +63,12 @@ function FieldList({ fields, payload }: { fields: SchemaField[]; payload: Record
 
 /** Affiche les informations déclarées par l'usager, regroupées par étape du formulaire. */
 export function PayloadView({ steps, payload }: { steps: SchemaStep[]; payload: Record<string, unknown> }) {
+  const { locale } = useI18n();
   return (
     <div className="space-y-6">
       {steps.filter((step) => visibleFields(step.fields, payload).length > 0).map((step) => (
         <section key={step.slug}>
-          {step.title_fr ? <h3 className="mb-3 text-sm font-semibold text-gray-900">{step.title_fr}</h3> : null}
+          {localized(step, "title", locale) ? <h3 className="mb-3 text-sm font-semibold text-gray-900">{localized(step, "title", locale)}</h3> : null}
           <FieldList fields={step.fields} payload={payload} />
         </section>
       ))}
