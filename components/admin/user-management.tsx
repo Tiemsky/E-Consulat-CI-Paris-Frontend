@@ -6,7 +6,7 @@ import { LoaderCircle, MailPlus, Search, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { ErrorBanner, LoadingBlock, PageHeader, Pagination, Panel, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
+import { ErrorBanner, LoadingBlock, PageHeader, Pagination, Panel, StatusPill, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -147,9 +147,7 @@ export function UserManagement() {
                         </select>
                       </td>
                       <td className="px-3 py-3">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${account.is_active ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-gray-300 bg-gray-50 text-gray-700"}`}>
-                          <span aria-hidden="true" className={`size-1.5 rounded-full ${account.is_active ? "bg-emerald-600" : "bg-gray-500"}`} />{account.is_active ? t("admin.users.active") : t("admin.users.suspended")}
-                        </span>
+                        <StatusPill status={account.is_active ? "active" : "suspended"} label={account.is_active ? t("admin.users.active") : t("admin.users.suspended")} />
                         <p className="mt-1 text-xs text-muted-foreground">{account.email_verified ? t("admin.users.verified") : t("admin.users.unverified")}</p>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-gray-600">{account.created_at ? formatDate(account.created_at) : "-"}</td>

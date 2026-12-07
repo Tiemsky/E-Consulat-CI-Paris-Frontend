@@ -6,7 +6,7 @@ import { Check, LoaderCircle, Search } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { configurationLabel, localizedName, type NamedItem } from "@/lib/localized";
-import { EmptyBlock, ErrorBanner, Field, LoadingBlock, PageHeader, Panel, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
+import { EmptyBlock, ErrorBanner, Field, LoadingBlock, PageHeader, Panel, StatusPill, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { AuthApiError } from "@/lib/auth-api";
@@ -62,16 +62,9 @@ const toggles = [
 ] as const;
 
 const statuses = ["draft", "active", "inactive", "suspended"] as const;
-const statusStyles: Record<string, string> = {
-  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  draft: "border-gray-300 bg-gray-50 text-gray-700",
-  inactive: "border-gray-300 bg-gray-50 text-gray-600",
-  suspended: "border-amber-200 bg-amber-50 text-amber-900",
-};
-
 function StatusBadge({ status }: { status: string }) {
   const { t } = useI18n();
-  return <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyles[status] ?? statusStyles.draft}`}>{t(`svc.status.${status}` as MessageKey)}</span>;
+  return <StatusPill status={status} icon={null} label={t(`svc.status.${status}` as MessageKey)} />;
 }
 
 function family(configuration: ConfigurationSummary, locale: string): string {
@@ -293,7 +286,7 @@ function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey
               {configuration.form_templates.map((template) => (
                 <li key={template.key} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <span className="flex-1 font-medium text-gray-900">{t("svc.version", { value: template.version })}</span>
-                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${template.is_published ? statusStyles.active : statusStyles.draft}`}>{template.is_published ? t("admin.services.templates.published") : t("admin.services.templates.draft")}</span>
+                  <StatusPill status={template.is_published ? "active" : "draft"} icon={null} label={template.is_published ? t("admin.services.templates.published") : t("admin.services.templates.draft")} />
                   {!template.is_published ? (
                     <Button type="button" variant="outline" size="sm" disabled={pending === template.key} onClick={() => void mutate(template.key, () => authenticatedRequest(`${base}/form-templates/${template.key}/publish`, { method: "POST", body: {} }), t("admin.services.saved"))}>
                       {t("admin.services.templates.publish")}
