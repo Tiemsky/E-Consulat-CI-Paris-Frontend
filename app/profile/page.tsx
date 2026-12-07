@@ -123,7 +123,7 @@ export default function AccountSecurityPage() {
       <ExpressPageTitle title={t("profile.title")} subtitle={t("profile.subtitle")} />
       <div className="mx-auto max-w-5xl space-y-6">
         <Panel>
-          <header className="flex flex-col gap-5 border-t-4 border-[#145c40] p-5 sm:flex-row sm:items-center sm:p-8">
+          <header className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
             <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full bg-[#123d2d] text-2xl font-bold text-white">{initials}</span>
             <div className="min-w-0 flex-1 space-y-2">
               <p className="break-words text-2xl font-semibold text-[#192f27]">{user.name}</p>
