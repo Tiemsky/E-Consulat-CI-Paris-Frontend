@@ -15,7 +15,10 @@ export type FeeAmounts = {
   platform_amount_minor: number;
   delivery_amount_minor: number;
 };
+export type ExternalPaymentLink = { label_fr: string; label_en: string; url: string };
 export type Configuration = {
+  coming_soon?: boolean;
+  external_payment_links?: ExternalPaymentLink[];
   key: string;
   slug: string;
   status: string;
@@ -33,7 +36,7 @@ export type Configuration = {
   service?: NamedItem;
   sub_service?: NamedItem & { key: string };
   operation?: NamedItem;
-  embassy_payment?: { url: string; provider: string; qr_payload?: string; receipt_field_key?: string } | null;
+  embassy_payment?: { links?: ExternalPaymentLink[]; url: string; provider: string; qr_payload?: string; receipt_field_key?: string } | null;
   /** Prestation payante (`paid`), gratuite (`free`) ou réglée hors plateforme (`external`). */
   pricing_type?: "paid" | "free" | "external";
   /** Tarifs en vigueur par vitesse ; `null` quand aucun tarif (gratuit, externe). */
@@ -168,6 +171,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
   }, []);
 
   async function start(config: Configuration) {
+    if (config.coming_soon) return;
     setPending(config.key);
     setError("");
     try {
@@ -239,7 +243,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
             {entries.map((item) => {
               const config = item.configuration;
               const Icon = iconForLabel(item.iconLabel);
-              const active = config?.status === "active";
+              const active = !config?.coming_soon && config?.status === "active";
               const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;
               const cardClass = "procedure-choice group";
@@ -247,9 +251,12 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
                 <>
                   <span className="procedure-choice-icon"><Icon className="size-6" aria-hidden="true" /></span><div className="min-w-0 flex-1">
                   <h2 className="text-foreground">{item.label}</h2>
+                  {config?.coming_soon ? <p className="mt-1 text-sm text-muted-foreground">{t("ex.service.comingSoonMessage")}</p> : null}
                   {item.detailCount ? <p className="mt-1 text-sm text-muted-foreground">{t(item.detailCount.kind === "operations" ? "ex.service.operations" : "ex.service.procedures", { count: item.detailCount.count })}</p> : null}
                   <span className="procedure-choice-action">
-                    {item.href ? (
+                    {config?.coming_soon ? (
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">{t("ex.service.comingSoon")}</span>
+                    ) : item.href ? (
                       <>{t("ex.service.viewDetails")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : external ? (
                       <>{t("ex.service.external")} <ExternalLink className="size-4" aria-hidden="true" /></>
@@ -264,7 +271,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
               if (item.href) return <Link key={item.key} href={item.href} className={cardClass}>{content}</Link>;
               if (external) return <a key={item.key} href={external} target="_blank" rel="noopener noreferrer" className={cardClass}>{content}</a>;
               if (available) return <button key={item.key} type="button" disabled={!!pending} onClick={() => void start(config)} className={cardClass}>{content}</button>;
-              return <div key={item.key} className={`${cardClass} bg-muted`}>{content}</div>;
+              return <div key={item.key} aria-disabled="true" className={`${cardClass} cursor-not-allowed bg-muted`}>{content}</div>;
             })}
           </div>
         </>

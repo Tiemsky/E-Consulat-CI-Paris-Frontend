@@ -83,7 +83,7 @@ function pickupHelp(step: Step, locale: string): string | undefined {
   return (locale === "en" ? option?.description_en : option?.description_fr) || undefined;
 }
 
-type EmbassyPayment = { url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
+type EmbassyPayment = { links?: Array<{ label_fr: string; label_en: string; url: string }>; url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
 type Application = {
   key: string;
   status: string;
@@ -93,6 +93,7 @@ type Application = {
   documents: Array<{ key: string; field_key: string; mime_type?: string; size?: number }>;
   external_payment?: EmbassyPayment | null;
   embassy_payment?: EmbassyPayment | null;
+  external_payment_links?: Array<{ label_fr: string; label_en: string; url: string }>;
   speed_type: string;
   delivery_type: string;
   pickup_available?: boolean;
@@ -547,17 +548,24 @@ export function ApplicationJourney({
       );
     if (field.type === "embassy_payment_link") {
       const embassy = app?.embassy_payment ?? app?.external_payment ?? config?.embassy_payment ?? null;
-      return embassy ? (
-        <div key={key} className={cell}>
-          <a
-            className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
-            href={embassy.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink className="size-4" aria-hidden="true" />
-            {label}
-          </a>
+      const links = app?.external_payment_links ?? config?.external_payment_links ?? embassy?.links ?? [];
+      return links.length ? (
+        <div key={key} className={`${cell} space-y-3`}>
+          {links.map((link, index) => (
+            <div key={`${link.url}-${index}`} className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-gray-700">{locale === "en" ? link.label_en : link.label_fr}</span>
+              <a
+                className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="size-4" aria-hidden="true" />
+                {locale === "en" ? link.label_en : link.label_fr}
+                <span className="font-normal">({new URL(link.url).hostname})</span>
+              </a>
+            </div>
+          ))}
         </div>
       ) : null;
     }
@@ -957,20 +965,15 @@ export function ApplicationJourney({
                   <p className="text-sm text-muted-foreground">
                     {t("journey.reviewHint")}
                   </p>
-                  {app.external_payment ? (
-                    <a
-                      href={app.external_payment.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 rounded-xl border border-theme-border bg-theme-soft p-4"
-                    >
+                  {app.external_payment?.links?.map((link, index) => (
+                    <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-theme-border bg-theme-soft p-4">
                       <CreditCard className="text-theme-icon size-6 shrink-0" aria-hidden="true" />
                       <span className="text-sm font-semibold text-gray-800">
-                        {t("ex.payment.external", { provider: app.external_payment.provider })}
+                        {locale === "en" ? link.label_en : link.label_fr} ({new URL(link.url).hostname})
                         <span className="block text-xs font-normal text-muted-foreground">{t("ex.payment.externalHelp")}</span>
                       </span>
                     </a>
-                  ) : null}
+                  ))}
                   {paymentDue && !config?.payment_enabled ? (
                     <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                       {t("journey.paymentUnavailable")}
