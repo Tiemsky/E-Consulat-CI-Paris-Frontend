@@ -148,7 +148,7 @@ export function ServiceManagement() {
 const emptyFee = { speed_type: "normal", currency: "EUR", service_fee: "", platform_fee: "", delivery_fee: "", effective_from: "", effective_until: "" };
 const amountPattern = "[0-9]+([.,][0-9]{1,2})?";
 const toMinor = (value: string) => Math.round(Number(value.replace(",", ".")) * 100);
-const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString(intlTag()) : "—");
+const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString(intlTag()) : "-");
 
 function ConfigurationEditor({ configurationKey, onChanged }: { configurationKey: string; onChanged: () => void }) {
   const { authenticatedRequest } = useAuth();
