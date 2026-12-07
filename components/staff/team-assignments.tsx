@@ -8,15 +8,16 @@ import { ErrorBanner, Field, LoadingBlock, PageHeader, Panel, SuccessBanner, inp
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { AuthApiError } from "@/lib/auth-api";
+import { localizedName, type NamedItem } from "@/lib/localized";
 
 type Agent = { name: string; email: string };
 type Scope = { kind: "service" | "sub-service"; key: string; label: string };
-type CatalogItem = { name_fr?: string; name?: string; key?: string };
-type CatalogService = { key: string; name_fr?: string; name?: string; configurations?: Array<{ sub_service?: CatalogItem | null }> };
+type CatalogItem = NamedItem & { key?: string };
+type CatalogService = NamedItem & { key: string; configurations?: Array<{ sub_service?: CatalogItem | null }> };
 
 export function TeamAssignments() {
   const { authenticatedRequest } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const agents = useApiResource<Agent[]>("/staff/agents");
   const catalog = useApiResource<CatalogService[]>("/services");
   const [scopeId, setScopeId] = useState("");
@@ -30,17 +31,17 @@ export function TeamAssignments() {
     const result: Scope[] = [];
     const seen = new Set<string>();
     for (const service of catalog.data ?? []) {
-      result.push({ kind: "service", key: service.key, label: service.name_fr ?? service.name ?? service.key });
+      result.push({ kind: "service", key: service.key, label: localizedName(service, locale) ?? service.key });
       for (const configuration of service.configurations ?? []) {
         const sub = configuration.sub_service;
         if (sub?.key && !seen.has(sub.key)) {
           seen.add(sub.key);
-          result.push({ kind: "sub-service", key: sub.key, label: `${service.name_fr ?? service.name} › ${sub.name_fr ?? sub.name}` });
+          result.push({ kind: "sub-service", key: sub.key, label: `${localizedName(service, locale)} › ${localizedName(sub, locale)}` });
         }
       }
     }
     return result;
-  }, [catalog.data]);
+  }, [catalog.data, locale]);
 
   const scope = scopes.find((item) => `${item.kind}:${item.key}` === scopeId);
   const endpoint = scope ? `/staff/${scope.kind === "service" ? "services" : "sub-services"}/${scope.key}/agents` : null;

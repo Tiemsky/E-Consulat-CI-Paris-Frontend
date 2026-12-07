@@ -1,4 +1,5 @@
 "use client";
+import { intlTag } from "@/lib/i18n/translate";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { configurationLabel, localized } from "@/lib/localized";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { PHOTO_KEY_RE, PhotoCropperModal } from "@/components/express/photo-cropper-modal";
 import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { useDocumentPreview } from "@/hooks/use-document-preview";
@@ -53,15 +56,21 @@ type Field = {
   field_key: string;
   type: string;
   label_fr?: string;
+  label_en?: string;
   label?: string;
+  help_text_fr?: string;
+  help_text_en?: string;
   description_fr?: string;
+  description_en?: string;
   laravel_rules?: string[];
   conditional?: Condition;
-  options?: Array<{ value: string; label_fr?: string; label?: string; description_fr?: string; description_en?: string }>;
+  options?: Array<{ disabled?: boolean; coming_soon?: boolean; value: string; label_fr?: string; label_en?: string; label?: string; description_fr?: string; description_en?: string }>;
   sub_fields?: Field[];
+  source?: string;
 };
 type Step = {
   title_fr?: string;
+  title_en?: string;
   icon?: string;
   slug: string;
   enabled?: boolean;
@@ -74,6 +83,7 @@ function pickupHelp(step: Step, locale: string): string | undefined {
   return (locale === "en" ? option?.description_en : option?.description_fr) || undefined;
 }
 
+type EmbassyPayment = { links?: Array<{ label_fr: string; label_en: string; url: string }>; url: string; provider: string; qr_payload?: string; receipt_field_key?: string };
 type Application = {
   key: string;
   status: string;
@@ -81,13 +91,74 @@ type Application = {
   form_schema: { steps: Step[] };
   service_configuration_key: string;
   documents: Array<{ key: string; field_key: string; mime_type?: string; size?: number }>;
-  external_payment?: { url: string; provider: string };
+  external_payment?: EmbassyPayment | null;
+  embassy_payment?: EmbassyPayment | null;
+  external_payment_links?: Array<{ label_fr: string; label_en: string; url: string }>;
   speed_type: string;
   delivery_type: string;
+  pickup_available?: boolean;
+  delivery_available?: boolean;
+  delivery_coming_soon?: boolean;
   applicant_capacity: string;
   delivery_address?: Payload;
   third_party_details?: Payload;
 };
+/** Devis renvoyé par `/applications/{key}/pricing` et `/service-configurations/{key}/pricing/quote`. */
+type Quote = {
+  fee_key?: string;
+  currency: string;
+  service_amount_minor: number;
+  platform_amount_minor: number;
+  delivery_amount_minor: number;
+  total_amount_minor: number;
+  speed_type: string;
+  delivery_type: string;
+  /** Montants (unités mineures) indexés par la `source` `fee.*` des champs `display`. */
+  display?: Record<string, number>;
+  delivery_coming_soon?: boolean;
+};
+const formatMoney = (minor: number, currency: string) =>
+  new Intl.NumberFormat(intlTag(), { style: "currency", currency }).format(minor / 100);
+/** Montant d'un champ `display` dont la `source` est de la forme `fee.*`. */
+function feeSourceAmount(source: string | undefined, quote: Quote | null): number | null {
+  if (!quote || !source?.startsWith("fee.")) return null;
+  const mapped = quote.display?.[source];
+  if (typeof mapped === "number") return mapped;
+  if (quote.delivery_coming_soon && (source === "fee.delivery_fee" || source === "fee.total_with_delivery")) return null;
+  switch (source) {
+    case "fee.service_fee":
+      return quote.service_amount_minor;
+    case "fee.platform_fee":
+      return quote.platform_amount_minor;
+    case "fee.delivery_fee":
+      return quote.delivery_amount_minor;
+    case "fee.total":
+    case "fee.total_with_delivery":
+      return quote.total_amount_minor;
+    default:
+      return null;
+  }
+}
+function FeeSummary({ quote }: { quote: Quote | null }) {
+  const { t } = useI18n();
+  if (!quote) return null;
+  const rows: Array<[string, number, boolean]> = [
+    [t("ex.fee.service"), quote.service_amount_minor, false],
+    [t("ex.fee.platform"), quote.platform_amount_minor, false],
+    ...(quote.delivery_type === "delivery" && !quote.delivery_coming_soon ? ([[t("ex.fee.delivery"), quote.delivery_amount_minor, false]] as Array<[string, number, boolean]>) : []),
+    [t("ex.fee.total"), quote.total_amount_minor, true],
+  ];
+  return (
+    <dl className="bg-theme-soft border-theme-strong col-span-12 space-y-1.5 rounded-xl border px-4 py-3 text-sm">
+      {rows.map(([label, amount, strong]) => (
+        <div key={label} className={`flex items-center justify-between ${strong ? "border-t border-gray-300 pt-2 text-base font-bold text-gray-800" : "text-gray-700"}`}>
+          <dt>{label}</dt>
+          <dd className="tabular-nums">{formatMoney(amount, quote.currency)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 function visible(condition: Condition | undefined, payload: Payload): boolean {
   if (!condition) return true;
   if (condition.conditions)
@@ -173,8 +244,9 @@ export function ApplicationJourney({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [quote, setQuote] = useState("");
-  const [amountMinor, setAmountMinor] = useState<number | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [liveQuote, setLiveQuote] = useState<Quote | null>(null);
+  const amountMinor = quote?.total_amount_minor ?? null;
   const [options, setOptions] = useState<Payload>({});
   const [reloadToken, setReloadToken] = useState(0);
   const [returnReason, setReturnReason] = useState("");
@@ -250,41 +322,64 @@ export function ApplicationJourney({
   if (!declared.has("delivery") && config?.delivery_available)
     missing.push(fallback("delivery", t("ex.step.delivery")));
   steps.splice(paymentIndex < 0 ? steps.length : paymentIndex, 0, ...missing);
-  steps.push(fallback("final-review", t("ex.step.payment")));
+  // Une étape payment active clôt le parcours ; sans elle (gratuit, externe) le dépôt se fait directement.
+  // Repli : un formulaire payant sans étape payment déclarée garde l'étape de relecture avec paiement.
+  const hasPaymentStep =
+    steps.some((s) => s.slug === "payment") ||
+    (!declared.has("payment") && config?.pricing_type !== "free");
+  if (!steps.some((s) => s.slug === "payment"))
+    steps.push(fallback("final-review", t("ex.step.payment")));
   const total = steps.length;
   const current = steps[step];
-  const onFinalReview = current?.slug === "final-review";
+  const onFinalReview = current?.slug === "final-review" || current?.slug === "payment";
   const needsPricing =
-    onFinalReview && app?.status === "draft" && !app.external_payment;
+    onFinalReview && hasPaymentStep && app?.status === "draft";
+  const liveSlug = current?.slug === "speed" || current?.slug === "delivery" ? current.slug : null;
+  const liveSpeed = String(options.speed_type ?? "normal");
+  const liveDelivery = String(options.delivery_type ?? "pickup");
+  const needsLiveQuote = Boolean(liveSlug) && app?.status === "draft" && config?.pricing_type !== "free";
+  const configKey = config?.key;
   useEffect(() => {
-    if (!needsPricing || amountMinor !== null) return;
+    if (!needsLiveQuote || !configKey) return;
     let active = true;
-    void authenticatedRequest<{ amount_minor: number; currency: string }>(
+    void authRequest<Quote>(`/service-configurations/${configKey}/pricing/quote`, {
+      body: { speed_type: liveSpeed, delivery_type: liveDelivery },
+    })
+      .then((r) => {
+        if (active) setLiveQuote(r.data ?? null);
+      })
+      .catch(() => {
+        if (active) setLiveQuote(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsLiveQuote, configKey, liveSpeed, liveDelivery]);
+  useEffect(() => {
+    if (!needsPricing || quote !== null) return;
+    let active = true;
+    void authenticatedRequest<Quote>(
       `/applications/${applicationKey}/pricing`,
       { method: "GET" },
     )
       .then((r) => {
         if (!active || !r.data) return;
-        setAmountMinor(r.data.amount_minor);
-        setQuote(
-          new Intl.NumberFormat("fr-FR", {
-            style: "currency",
-            currency: r.data.currency,
-          }).format(r.data.amount_minor / 100),
-        );
+        setQuote(r.data);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [needsPricing, amountMinor, applicationKey, authenticatedRequest]);
-  const paymentDue = amountMinor !== null && amountMinor > 0;
+  }, [needsPricing, quote, applicationKey, authenticatedRequest]);
+  const paymentDue = hasPaymentStep && amountMinor !== null && amountMinor > 0;
   const canSubmit =
-    app?.status !== "draft" || Boolean(app.external_payment) || amountMinor === 0;
+    app?.status !== "draft" ||
+    !hasPaymentStep ||
+    amountMinor === 0;
+  const shownQuote = onFinalReview ? quote : liveQuote;
   async function save() {
     // Toute sauvegarde peut modifier le tarif : le montant mémorisé est recalculé à l'étape finale.
-    setAmountMinor(null);
-    setQuote("");
+    setQuote(null);
     await authenticatedRequest(`/applications/${applicationKey}/payload`, {
       method: "PUT",
       body: { payload },
@@ -328,7 +423,7 @@ export function ApplicationJourney({
         );
         if (missing)
           throw new Error(
-            "Complétez le champ : " + (missing.label_fr ?? missing.field_key),
+            t("journey.missingField", { field: localized(missing, "label", locale) ?? missing.field_key }),
           );
       }
       if (kind === "next" && !editable) {
@@ -352,8 +447,7 @@ export function ApplicationJourney({
     }
   }
   function handleCancelled() {
-    setAmountMinor(null);
-    setQuote("");
+    setQuote(null);
     setNotice(t("ex.notice.paymentCancelled"));
     setReloadToken((n) => n + 1);
   }
@@ -362,19 +456,8 @@ export function ApplicationJourney({
     setError("");
     try {
       await save();
-      const r = await authenticatedRequest<{
-        amount_minor: number;
-        currency: string;
-      }>(`/applications/${applicationKey}/pricing`, { method: "GET" });
-      if (r.data) {
-        setAmountMinor(r.data.amount_minor);
-        setQuote(
-          new Intl.NumberFormat("fr-FR", {
-            style: "currency",
-            currency: r.data.currency,
-          }).format(r.data.amount_minor / 100),
-        );
-      }
+      const r = await authenticatedRequest<Quote>(`/applications/${applicationKey}/pricing`, { method: "GET" });
+      if (r.data) setQuote(r.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("ex.error.quoteUnavailable"));
     } finally {
@@ -432,17 +515,29 @@ export function ApplicationJourney({
     setValues: (v: Payload) => void,
     defaultSpan = 12,
   ) {
-    if (!visible(field.conditional, payload)) return null;
+    // Les étapes d'options (vitesse, livraison, paiement) lisent leurs conditions dans les options, pas dans le payload.
+    const context = current?.contributes_to_payload === false ? { ...payload, ...options } : payload;
+    if (!visible(field.conditional, context)) return null;
     const key = field.field_key,
-      label = field.label_fr ?? field.label ?? key;
+      label = localized(field, "label", locale) ?? field.label ?? key;
     const value = values[key];
     const required =
       field.validation?.isRequired ?? field.laravel_rules?.includes("required");
     const cell = spanClass(field.column_span ?? defaultSpan);
     const asterisk = required ? <span className="ml-1 text-red-500">*</span> : null;
-    const help = field.description_fr ? (
-      <p className="mt-1 text-sm text-muted-foreground">{field.description_fr}</p>
-    ) : null;
+    const helpText = localized(field, "help_text", locale) ?? localized(field, "description", locale);
+    const help = helpText ? <p className="mt-1 text-sm text-muted-foreground">{helpText}</p> : null;
+    if (field.type === "display" && field.source?.startsWith("fee.")) {
+      const amount = feeSourceAmount(field.source, shownQuote);
+      return amount === null || !shownQuote ? null : (
+        <div key={key} className={cell}>
+          <div className="bg-theme-soft flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700">
+            <span>{label}</span>
+            <span className="tabular-nums">{formatMoney(amount, shownQuote.currency)}</span>
+          </div>
+        </div>
+      );
+    }
     if (field.type === "display")
       return (
         <div key={key} className={cell}>
@@ -451,20 +546,29 @@ export function ApplicationJourney({
           </div>
         </div>
       );
-    if (field.type === "embassy_payment_link")
-      return app?.external_payment ? (
-        <div key={key} className={cell}>
-          <a
-            className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
-            href={app.external_payment.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink className="size-4" aria-hidden="true" />
-            {label}
-          </a>
+    if (field.type === "embassy_payment_link") {
+      const embassy = app?.embassy_payment ?? app?.external_payment ?? config?.embassy_payment ?? null;
+      const links = app?.external_payment_links ?? config?.external_payment_links ?? embassy?.links ?? [];
+      return links.length ? (
+        <div key={key} className={`${cell} space-y-3`}>
+          {links.map((link, index) => (
+            <div key={`${link.url}-${index}`} className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-gray-700">{locale === "en" ? link.label_en : link.label_fr}</span>
+              <a
+                className="btn-theme inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition"
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="size-4" aria-hidden="true" />
+                {locale === "en" ? link.label_en : link.label_fr}
+                <span className="font-normal">({new URL(link.url).hostname})</span>
+              </a>
+            </div>
+          ))}
         </div>
       ) : null;
+    }
     if (field.type === "repeater") {
       const rows = Array.isArray(value) ? (value as Payload[]) : [];
       return (
@@ -541,7 +645,7 @@ export function ApplicationJourney({
             onChange={(v) => setValues({ ...values, [key]: v })}
             options={field.options.map((o) => ({
               value: o.value,
-              label: o.label_fr ?? o.label ?? o.value,
+              label: localized(o, "label", locale) ?? o.label ?? o.value,
             }))}
           />
           {help}
@@ -609,7 +713,7 @@ export function ApplicationJourney({
             <option value="">{t("ex.form.selectOption")}</option>
             {field.options?.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label_fr ?? o.label ?? o.value}
+                {localized(o, "label", locale) ?? o.label ?? o.value}
               </option>
             ))}
           </select>
@@ -641,7 +745,9 @@ export function ApplicationJourney({
                 ? field.type
                 : field.type === "phone"
                   ? "tel"
-                  : "text"
+                  : field.type === "time"
+                    ? "time"
+                    : "text"
             }
             value={String(value ?? "")}
             onChange={(e) =>
@@ -659,11 +765,15 @@ export function ApplicationJourney({
       </div>
     );
   }
-  const stepTitle = (s: Step) => s.title_fr ?? s.slug;
+  const stepTitle = (s: Step) => localized(s, "title", locale) ?? s.slug;
   const title =
-    [config?.sub_service?.name_fr, config?.operation?.name_fr].filter(Boolean).join(" - ") || "Votre dossier consulaire";
+    (config && configurationLabel(config, locale)) || t("ex.application.defaultTitle");
   const lastStep = step >= total - 1;
-  const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled) && !app?.external_payment;
+  const deliveryField = current?.fields.find((field) => field.field_key === "delivery_type");
+  const deliveryOption = deliveryField?.options?.find((option) => option.value === "delivery");
+  const showDeliveryOption = deliveryField ? Boolean(deliveryOption) : Boolean((app?.delivery_available ?? config?.delivery_available) || (app?.delivery_coming_soon ?? config?.delivery_coming_soon));
+  const deliveryComingSoon = showDeliveryOption && Boolean(deliveryOption?.coming_soon ?? app?.delivery_coming_soon ?? config?.delivery_coming_soon);
+  const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled);
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
   return (
     <JourneyShell bare title={title}>
@@ -694,7 +804,7 @@ export function ApplicationJourney({
             <div className="mb-8 border-b border-border pb-6">
               <h1 className="text-3xl font-medium tracking-tight text-foreground">{title}</h1>
               <p className="mt-2 text-sm text-gray-600">
-                {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase("fr-FR")} · {statusLabel(app.status)}
+                {t("ex.table.reference")} : {app.key.slice(0, 8).toLocaleUpperCase()} · {statusLabel(app.status)}
               </p>
             </div>
             {app.status === "returned" ? (
@@ -723,7 +833,7 @@ export function ApplicationJourney({
               </div>
             ) : null}
 
-            <ol className="journey-progress" aria-label="Étapes">
+            <ol className="journey-progress" aria-label={t("journey.steps")}>
               {steps.map((s, i) => (
                 <li key={s.slug} aria-current={step === i ? "step" : undefined} data-complete={i < step}>
                   <span className="journey-step-number" aria-hidden="true">{i < step ? <Check className="size-4" /> : i + 1}</span>
@@ -775,7 +885,7 @@ export function ApplicationJourney({
                           {
                             field_key: k,
                             type: i === 2 ? "date" : "text",
-                            label_fr: ["Prénoms du bénéficiaire", "Nom du bénéficiaire", "Date de naissance", "Lien de représentation"][i],
+                            label_fr: t(["journey.beneficiary.firstNames", "journey.beneficiary.familyName", "journey.beneficiary.birthDate", "journey.beneficiary.relationship"][i] as MessageKey),
                           },
                           (options.third_party_details as Payload) ?? {},
                           (v) => setOptions({ ...options, third_party_details: v }),
@@ -783,7 +893,7 @@ export function ApplicationJourney({
                         ),
                       )}
                       {renderField(
-                        { field_key: "representation_proof", type: "file", label_fr: "Justificatif de représentation" },
+                        { field_key: "representation_proof", type: "file", label_fr: t("journey.beneficiary.proof") },
                         payload,
                         setPayload,
                       )}
@@ -818,13 +928,16 @@ export function ApplicationJourney({
                           ...(config?.pickup_available
                             ? [{ value: "pickup", label: t("ex.delivery.pickup"), help: pickupHelp(current, locale) ?? t("ex.delivery.pickupHelp"), icon: Building2 }]
                             : []),
-                          ...(config?.delivery_available
-                            ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
-                            : []),
+                          ...(deliveryComingSoon
+                            ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.comingSoon"), icon: Truck, disabled: true }]
+                            : showDeliveryOption
+                              ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck, disabled: deliveryOption?.disabled }]
+                              : []),
                         ]}
                       />
                     </div>
                   ) : null}
+                  {current.slug === "speed" || current.slug === "delivery" ? <FeeSummary quote={liveQuote} /> : null}
                   {current.slug === "delivery" && options.delivery_type === "delivery"
                     ? ["recipient_name", "street_address", "city", "postal_code", "country"].map((k, i) =>
                         renderField(
@@ -842,47 +955,36 @@ export function ApplicationJourney({
                 </>
               ) : (
                 <div className="col-span-12 space-y-4">
-                  {app.status === "draft" && !app.external_payment ? (
+                  {app.status === "draft" && hasPaymentStep ? (
                     <div className="space-y-3">
                       <AsyncButton type="button" variant="secondary" pending={pending} onClick={() => void calculatePrice()}>
-                        Calculer les frais
+                        {t("ex.fee.calculate")}
                       </AsyncButton>
-                      {quote ? (
-                        <div className="bg-theme-soft border-theme-strong flex items-center justify-between rounded-xl border px-4 py-3">
-                          <span className="flex items-center gap-2.5 text-base font-bold text-gray-800">
-                            <CreditCard className="text-theme-icon size-5" aria-hidden="true" />
-                            Total de votre demande
-                          </span>
-                          <span className="text-theme-strong text-xl font-bold">{quote}</span>
-                        </div>
-                      ) : null}
+                      <div className="grid grid-cols-12 gap-4">
+                        <FeeSummary quote={quote} />
+                      </div>
                     </div>
                   ) : null}
                   <p className="text-sm text-muted-foreground">
-                    Relisez les informations et vérifiez les justificatifs dans chaque étape. Le consulat contrôlera votre dossier après son dépôt.
+                    {t("journey.reviewHint")}
                   </p>
-                  {app.external_payment ? (
-                    <a
-                      href={app.external_payment.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 rounded-xl border border-theme-border bg-theme-soft p-4"
-                    >
+                  {app.external_payment?.links?.map((link, index) => (
+                    <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-theme-border bg-theme-soft p-4">
                       <CreditCard className="text-theme-icon size-6 shrink-0" aria-hidden="true" />
                       <span className="text-sm font-semibold text-gray-800">
-                        {t("ex.payment.external", { provider: app.external_payment.provider })}
+                        {locale === "en" ? link.label_en : link.label_fr} ({new URL(link.url).hostname})
                         <span className="block text-xs font-normal text-muted-foreground">{t("ex.payment.externalHelp")}</span>
                       </span>
                     </a>
-                  ) : null}
-                  {paymentDue && !config?.payment_enabled && !app.external_payment ? (
+                  ))}
+                  {paymentDue && !config?.payment_enabled ? (
                     <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                      Le paiement en ligne n’est pas disponible pour cette prestation. Contactez le consulat.
+                      {t("journey.paymentUnavailable")}
                     </p>
                   ) : null}
                   {!editable ? (
                     <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-                      Votre dossier est en suivi. Les modifications seront possibles si le consulat vous demande des corrections.
+                      {t("journey.followed")}
                     </p>
                   ) : null}
                 </div>
@@ -1038,7 +1140,7 @@ function stepIcon(step: Step | undefined): LucideIcon {
   return stepIcons[step.icon ?? ""] ?? stepIcons[step.slug] ?? FileText;
 }
 
-type OptionCard = { value: string; label: string; badge?: string; help?: string; icon?: LucideIcon };
+type OptionCard = { value: string; label: string; badge?: string; help?: string; icon?: LucideIcon; disabled?: boolean };
 
 /** Cartes de choix façon Express54 : icône, libellé, pastille et aide, bordure du thème quand sélectionnée. */
 function OptionCards({
@@ -1062,14 +1164,14 @@ function OptionCards({
         return (
           <label
             key={option.value}
-            className={`relative flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors ${selected ? "border-theme-focus bg-theme-soft" : "border-gray-200 hover:border-gray-300"}`}
+            className={`relative flex items-start gap-3 rounded-xl border-2 p-4 transition-colors ${option.disabled ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-70" : selected ? "cursor-pointer border-theme-focus bg-theme-soft" : "cursor-pointer border-gray-200 hover:border-gray-300"}`}
           >
             <input
               type="radio"
               name={name}
               value={option.value}
               checked={selected}
-              disabled={disabled}
+              disabled={disabled || option.disabled}
               onChange={() => onChange(option.value)}
               className="radio-theme mt-0.5 size-4 shrink-0"
             />

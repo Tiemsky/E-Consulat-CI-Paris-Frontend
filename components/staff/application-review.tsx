@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Download, Eye, FileText, LoaderCircle, LogIn, Receipt, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { localized } from "@/lib/localized";
 import { DocumentPreviewPanel } from "@/components/shared/document-preview-panel";
 import { PayloadView } from "@/components/shared/payload-view";
 import { EmptyBlock, ErrorBanner, Field, LoadingBlock, Panel, StatusBadge, SuccessBanner, inputClass } from "@/components/shared/ui-kit";
@@ -31,10 +32,10 @@ const destructive = new Set<Action>(["reject", "return"]);
 type Signature = { signed_at: string; valid: boolean; key_fingerprint: string };
 
 /** Libellé du champ d'une pièce, retrouvé dans le schéma du formulaire (à défaut, la clé technique). */
-function documentLabel(steps: SchemaStep[] | undefined, fieldKey: string): string {
+function documentLabel(steps: SchemaStep[] | undefined, fieldKey: string, locale: string): string {
   const search = (fields: SchemaField[]): string | undefined => {
     for (const field of fields) {
-      if (field.field_key === fieldKey) return field.label_fr ?? field.label;
+      if (field.field_key === fieldKey) return localized(field, "label", locale) ?? field.label;
       const nested = field.sub_fields ? search(field.sub_fields) : undefined;
       if (nested) return nested;
     }
@@ -53,7 +54,7 @@ function errorMessage(caught: unknown): string {
 
 export function ApplicationReview({ applicationKey }: { applicationKey: string }) {
   const { user, authenticatedRequest, authenticatedDownload } = useAuth();
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const serviceLabel = useServiceLabels();
   const base = `/staff/applications/${applicationKey}`;
   const application = useApiResource<StaffApplication>(base);
@@ -175,7 +176,7 @@ export function ApplicationReview({ applicationKey }: { applicationKey: string }
               {(current.documents ?? []).length === 0 ? <EmptyBlock message={t("common.empty")} /> : (
                 <ul className="divide-y divide-gray-200">
                   {(current.documents ?? []).map((document) => {
-                    const label = documentLabel(current.form_schema?.steps, document.field_key);
+                    const label = documentLabel(current.form_schema?.steps, document.field_key, locale);
                     const open = preview.activeKey === document.key;
                     return (
                       <li key={document.key} className="px-5 py-3.5">

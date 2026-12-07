@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/components/i18n/locale-provider";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
@@ -74,6 +75,7 @@ function Bar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const { t } = useI18n();
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -88,7 +90,7 @@ function Bar() {
     <div
       className="route-progress"
       role="progressbar"
-      aria-label="Chargement de la page"
+      aria-label={t("route.loading")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress)}

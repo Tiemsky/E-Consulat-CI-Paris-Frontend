@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { localeStorageKey } from "@/lib/i18n/translate";
 import { defaultLocale, dictionaries, type Locale, type MessageKey } from "@/lib/i18n/messages";
 
-const storageKey = "econsulat:locale";
+const storageKey = localeStorageKey;
 const changeEvent = "econsulat:locale-change";
 
 type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;

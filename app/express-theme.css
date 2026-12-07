@@ -65,7 +65,7 @@
 .workspace-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:80px; padding:16px 32px; border-bottom:1px solid #d4ded7; background:#fff; }
 .workspace-topbar strong { display:block; font-size:.9375rem; font-weight:500; }
 .workspace-topbar small { display:block; color:var(--muted-foreground); font-size:.875rem; }
-.workspace-content { flex:1; overflow:auto; padding:32px; }
+.workspace-content { position:relative; flex:1; overflow:auto; padding:32px; }
 .workspace-welcome { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,500px); align-items:center; gap:32px; padding:16px 24px; margin-bottom:28px; background:#edf2ee; border:1px solid #c5d1c8; border-top:3px solid var(--primary); border-radius:6px; }
 .workspace-welcome h2 { font-weight:700; font-size:1.375rem; line-height:1.3; }
 .workspace-next { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:16px; align-items:center; padding:16px 20px; background:#fff; border:1px solid var(--border); border-radius:10px; }

@@ -1,5 +1,7 @@
 "use client";
 
+import { translate } from "@/lib/i18n/translate";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { previewMode, type PreviewMode } from "@/lib/document-preview";
 
@@ -66,7 +68,7 @@ export function useDocumentPreview(fetchBlob: (documentKey: string) => Promise<B
         setUrl(objectUrl);
       } catch (caught) {
         if (mine !== generation.current) return;
-        setError(caught instanceof Error ? caught.message : "Ouverture de la pièce impossible.");
+        setError(caught instanceof Error ? caught.message : translate("preview.openFailed"));
       } finally {
         if (mine === generation.current) setLoading(false);
       }

@@ -9,7 +9,7 @@ const require=createRequire(path.join(toolkit,'package.json'));
 const {chromium}=require('playwright');const AxeBuilder=require('@axe-core/playwright').default;
 const base=process.env.DESIGN_BASE_URL??'http://127.0.0.1:3105';
 const out=path.resolve(process.env.DESIGN_EVIDENCE_DIR??'e2e/design-results');await fs.mkdir(out,{recursive:true});
-const config={key:'fixture-config',slug:'certificate',status:'active',application_mode:'internal',form_url:'/fixture',service:{name_fr:'État civil'},operation:{name_fr:'Certificat consulaire'},payment_enabled:false};
+const config={key:'fixture-config',slug:'certificate',status:'active',application_mode:'internal',form_url:'/fixture',service:{name_fr:'État civil'},operation:{name_fr:'Certificat consulaire'},payment_enabled:false,pricing_type:'free',fees:{normal:null,premium:null}};
 const application={key:'fixtureapplication01',service_configuration_key:config.key,status:'draft',payload:{},documents:[],speed_type:'normal',delivery_type:'pickup',applicant_capacity:'self',form_schema:{steps:[{slug:'details',title_fr:'Vos informations',fields:[{field_key:'first_names',type:'text',label_fr:'Prénoms',validation:{isRequired:true},column_span:6},{field_key:'family_name',type:'text',label_fr:'Nom',column_span:6}]},{slug:'documents',title_fr:'Pièces justificatives',fields:[]}]}};
 const results=[];let mode='normal',unknown=[];
 const browser=await chromium.launch();
@@ -28,7 +28,7 @@ async function contextFor(r='citizen',authenticated=true){
    if(mode==='error'){status=503;message='Le service est temporairement indisponible.';}else data=mode==='empty'?[]:[application];
   }else if(endpoint===`/applications/${application.key}`)data=application;
   else if(endpoint.endsWith('/payload'))data=application;
-  else if(endpoint.endsWith('/pricing'))data={amount_minor:0,currency:'EUR'};
+  else if(endpoint.endsWith('/pricing'))data={fee_key:'fixture-fee',currency:'EUR',service_amount_minor:0,platform_amount_minor:0,delivery_amount_minor:0,total_amount_minor:0,speed_type:'normal',delivery_type:'pickup'};
   else if(endpoint.endsWith('/options'))data=application;
   else if(endpoint==='/staff/stats/dashboard')data={total:3,awaiting_review:1,awaiting_signature:1,premium_pending:1,appointments_today:0,by_status:{submitted:1}};
   else if(endpoint==='/admin/stats/dashboard')data={period_days:30,users:{total:3,active:2,by_role:{citizen:2,agent:1}},applications:{total:1,by_status:{draft:1},timeseries:[{date:'2026-12-01',total:1},{date:'2026-12-02',total:0}]},revenue:{paid_count:0,by_currency:{}}};

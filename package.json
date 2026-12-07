@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "text:check": "node e2e/support/text-check.mjs",
+    "i18n:check": "node e2e/support/i18n-parity.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

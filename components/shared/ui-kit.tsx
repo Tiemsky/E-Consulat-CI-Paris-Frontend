@@ -2,7 +2,6 @@
 
 import { BadgeCheck, CheckCheck, CircleAlert, CircleX, CreditCard, Hourglass, LoaderCircle, PencilLine, Send, ShieldCheck, Undo2, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -17,6 +16,9 @@ const statusTones: Record<string, string> = {
   rejected: "border-red-300 bg-red-50 text-red-900",
   accepted: "border-cyan-300 bg-cyan-50 text-cyan-900",
   validated: "border-green-300 bg-green-50 text-green-900",
+  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  inactive: "border-gray-300 bg-gray-50 text-gray-700",
+  suspended: "border-amber-200 bg-amber-50 text-amber-900",
 };
 
 const statusIcons: Record<string, LucideIcon> = {
@@ -31,19 +33,20 @@ const statusIcons: Record<string, LucideIcon> = {
   validated: ShieldCheck,
 };
 
-export function StatusPill({ status, label }: { status: string; label: string }) {
-  const Icon = statusIcons[status] ?? statusIcons.draft;
+/** Geometry belongs here: consumers supply state and content, never spacing overrides. */
+export function StatusPill({ status, label, icon = statusIcons[status] }: { status: string; label: string; icon?: LucideIcon | null }) {
+  const Icon = icon;
   return (
-    <Badge variant="outline" className={`h-7 gap-1.5 rounded-full px-2.5 text-sm font-semibold ${statusTones[status] ?? statusTones.draft}`}>
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+    <span data-slot="status-pill" className={`m-0 inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0 align-middle text-sm font-semibold leading-none ${statusTones[status] ?? statusTones.draft}`}>
+      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
       {label}
-    </Badge>
+    </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useI18n();
-  return <StatusPill status={status} label={status in statusTones ? t(`status.${status}` as MessageKey) : status} />;
+  return <StatusPill status={status} label={status in statusIcons ? t(`status.${status}` as MessageKey) : status} />;
 }
 
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: React.ReactNode }) {

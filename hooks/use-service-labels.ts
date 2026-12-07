@@ -2,21 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { authRequest } from "@/lib/auth-api";
+import { useI18n } from "@/components/i18n/locale-provider";
+import { configurationLabel } from "@/lib/localized";
 import type { CatalogService } from "@/lib/types";
 
-let cache: Map<string, string> | null = null;
-let pending: Promise<Map<string, string>> | null = null;
+type Configuration = NonNullable<CatalogService["configurations"]>[number];
 
-function loadLabels(): Promise<Map<string, string>> {
+let cache: Map<string, Configuration> | null = null;
+let pending: Promise<Map<string, Configuration>> | null = null;
+
+function loadLabels(): Promise<Map<string, Configuration>> {
   if (cache) return Promise.resolve(cache);
   pending ??= authRequest<CatalogService[]>("/services", { method: "GET" })
     .then((response) => {
-      const labels = new Map<string, string>();
+      const labels = new Map<string, Configuration>();
       for (const service of response.data ?? []) {
-        for (const configuration of service.configurations ?? []) {
-          const item = configuration.operation ?? configuration.sub_service ?? configuration.service;
-          labels.set(configuration.key, item?.name_fr ?? item?.name ?? configuration.slug);
-        }
+        for (const configuration of service.configurations ?? []) labels.set(configuration.key, configuration);
       }
       cache = labels;
       return labels;
@@ -27,9 +28,10 @@ function loadLabels(): Promise<Map<string, string>> {
   return pending;
 }
 
-/** Libellé lisible d'une configuration de service, chargé une seule fois pour toute l'application. */
+/** Libellé d'une configuration de service dans la langue choisie, chargé une seule fois pour toute l'application. */
 export function useServiceLabels(): (key: string) => string {
-  const [labels, setLabels] = useState<Map<string, string>>(cache ?? new Map());
+  const { locale } = useI18n();
+  const [labels, setLabels] = useState<Map<string, Configuration>>(cache ?? new Map());
 
   useEffect(() => {
     let active = true;
@@ -39,5 +41,11 @@ export function useServiceLabels(): (key: string) => string {
     };
   }, []);
 
-  return useCallback((key: string) => labels.get(key) ?? key, [labels]);
+  return useCallback(
+    (key: string) => {
+      const configuration = labels.get(key);
+      return (configuration && configurationLabel(configuration, locale)) ?? configuration?.slug ?? key;
+    },
+    [labels, locale],
+  );
 }

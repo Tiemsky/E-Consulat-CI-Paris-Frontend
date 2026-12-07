@@ -27,8 +27,8 @@ export default function RootLayout({
   return (
     <html lang="fr" className="h-full antialiased">
       <body className="min-h-full">
-        <RouteProgress />
         <LocaleProvider>
+          <RouteProgress />
           <AuthProvider>{children}</AuthProvider>
         </LocaleProvider>
       </body>

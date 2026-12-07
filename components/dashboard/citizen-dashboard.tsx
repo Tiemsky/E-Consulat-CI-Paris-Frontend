@@ -1,5 +1,6 @@
 "use client";
 
+import { intlTag } from "@/lib/i18n/translate";
 import { Pagination, StatusPill } from "@/components/shared/ui-kit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +17,7 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { ExpressShell } from "@/components/express/express-shell";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { configurationLabel, localizedName, type NamedItem } from "@/lib/localized";
 import { AuthApiError, authRequest, type ApiEnvelope } from "@/lib/auth-api";
 
 type ApplicationStatus =
@@ -36,7 +38,16 @@ type CitizenApplication = {
   submitted_at: string | null;
   created_at?: string;
   updated_at?: string;
-  fee?: { currency?: string; amount_minor?: number } | null;
+  fee?: {
+    fee_key?: string;
+    currency?: string;
+    service_amount_minor?: number;
+    platform_amount_minor?: number;
+    delivery_amount_minor?: number;
+    amount_minor?: number;
+    speed_type?: "normal" | "premium";
+    delivery_type?: string;
+  } | null;
   external_payment?: { url?: string } | null;
   appointment?: { appointment_at: string; checked_in_at?: string | null } | null;
 };
@@ -44,9 +55,9 @@ type CitizenApplication = {
 type ServiceConfiguration = {
   key: string;
   slug: string;
-  service?: { name_fr?: string; name?: string } | null;
-  sub_service?: { name_fr?: string; name?: string } | null;
-  operation?: { name_fr?: string; name?: string } | null;
+  service?: NamedItem | null;
+  sub_service?: NamedItem | null;
+  operation?: NamedItem | null;
   requires_appointment?: boolean;
 };
 
@@ -62,13 +73,13 @@ function formatDate(value: string | null | undefined): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(intlTag(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
-function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[]): { service: string; subService: string } {
+function serviceNames(application: CitizenApplication, catalog: ServiceConfiguration[], locale: string): { service: string; subService: string } {
   const config = catalog.find((item) => item.key === application.service_configuration_key);
-  const service = config?.service?.name_fr ?? config?.service?.name ?? "-";
-  const subService = config?.operation?.name_fr ?? config?.sub_service?.name_fr ?? config?.operation?.name ?? config?.sub_service?.name ?? "-";
+  const service = localizedName(config?.service, locale) ?? "-";
+  const subService = (config && configurationLabel(config, locale)) ?? "-";
   return { service, subService };
 }
 
@@ -88,7 +99,7 @@ function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
 
 export function CitizenDashboard() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user, authenticatedRequest, authenticatedDownload } = useAuth();
   const [applications, setApplications] = useState<CitizenApplication[]>([]);
   const [catalog, setCatalog] = useState<ServiceConfiguration[]>([]);
@@ -129,12 +140,12 @@ export function CitizenDashboard() {
       if (caught instanceof AuthApiError && caught.status === 401) {
         router.replace("/login");
       } else {
-        setError(caught instanceof Error ? caught.message : "Le chargement de vos démarches a échoué.");
+        setError(caught instanceof Error ? caught.message : t("dash.loadFailed"));
       }
     } finally {
       setLoading(false);
     }
-  }, [authenticatedRequest, router]);
+  }, [authenticatedRequest, router, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -143,21 +154,21 @@ export function CitizenDashboard() {
   }, [loadDashboard, user]);
 
   const filteredApplications = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("fr-FR");
+    const normalizedQuery = query.trim().toLocaleLowerCase(locale);
     return applications.filter((application) => {
       const matchesFilter = filter === "all"
         || (filter === "in_progress" && isProcessing(application.status))
         || (filter === "draft" && application.status === "draft")
         || (filter === "returned" && application.status === "returned")
         || (filter === "completed" && isComplete(application.status));
-      const names = serviceNames(application, catalog);
+      const names = serviceNames(application, catalog, locale);
       const matchesQuery = !normalizedQuery
-        || names.service.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
-        || names.subService.toLocaleLowerCase("fr-FR").includes(normalizedQuery)
-        || application.key.toLocaleLowerCase("fr-FR").includes(normalizedQuery);
+        || names.service.toLocaleLowerCase(locale).includes(normalizedQuery)
+        || names.subService.toLocaleLowerCase(locale).includes(normalizedQuery)
+        || application.key.toLocaleLowerCase(locale).includes(normalizedQuery);
       return matchesFilter && matchesQuery;
     });
-  }, [applications, catalog, filter, query]);
+  }, [applications, catalog, filter, query, locale]);
 
   async function downloadReceipt(application: CitizenApplication) {
     setDownloadingReceiptKey(application.key);
@@ -167,13 +178,13 @@ export function CitizenDashboard() {
       const objectUrl = URL.createObjectURL(pdf);
       const downloadLink = document.createElement("a");
       downloadLink.href = objectUrl;
-      downloadLink.download = `recepisse-${application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}.pdf`;
+      downloadLink.download = `recepisse-${application.key.slice(0, 8).toLocaleUpperCase()}.pdf`;
       document.body.append(downloadLink);
       downloadLink.click();
       downloadLink.remove();
       URL.revokeObjectURL(objectUrl);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Le récépissé n’a pas pu être téléchargé.");
+      setError(caught instanceof Error ? caught.message : t("dash.receiptFailed"));
     } finally {
       setDownloadingReceiptKey(null);
     }
@@ -191,7 +202,7 @@ export function CitizenDashboard() {
       );
       setAvailableSlots(response.data ?? []);
     } catch (caught) {
-      setAppointmentError(caught instanceof Error ? caught.message : "Les créneaux n’ont pas pu être chargés.");
+      setAppointmentError(caught instanceof Error ? caught.message : t("dash.slotsFailed"));
     } finally {
       setLoadingSlots(false);
     }
@@ -211,7 +222,7 @@ export function CitizenDashboard() {
       setAppointmentApplicationKey(null);
       setAvailableSlots([]);
     } catch (caught) {
-      setAppointmentError(caught instanceof Error ? caught.message : "La réservation n’a pas abouti. Réessayez.");
+      setAppointmentError(caught instanceof Error ? caught.message : t("dash.bookFailed"));
     } finally {
       setBookingSlotKey(null);
     }
@@ -223,7 +234,7 @@ export function CitizenDashboard() {
 
   const nextAction = (() => {
     const named = (application: CitizenApplication) => {
-      const names = serviceNames(application, catalog);
+      const names = serviceNames(application, catalog, locale);
       return names.service === names.subService || names.service === "-" ? names.subService : `${names.service} · ${names.subService}`;
     };
     const open = (application: CitizenApplication) => `/dashboard/applications/${application.key}`;
@@ -321,12 +332,12 @@ export function CitizenDashboard() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredApplications.map((application, index) => {
-                  const names = serviceNames(application, catalog);
+                  const names = serviceNames(application, catalog, locale);
                   const editable = ["draft", "returned", "awaiting_payment"].includes(application.status);
                   return (
                     <tr key={application.key} className="transition hover:bg-gray-50">
                       <td data-label={t("ex.table.number")} className="px-4 py-3 tabular-nums text-muted-foreground">{(currentPage - 1) * perPage + index + 1}</td>
-                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase("fr-FR")}</td>
+                      <td data-label={t("ex.table.reference")} className="px-4 py-3 font-mono text-sm text-gray-800">{application.key.slice(0, 8).toLocaleUpperCase()}</td>
                       <td data-label={t("ex.table.service")} className="px-4 py-3 text-foreground">{names.service}</td>
                       <td data-label={t("ex.table.subservice")} className="px-4 py-3 text-gray-600">{names.subService}</td>
                       <td data-label={t("ex.table.status")} className="px-4 py-3"><ApplicationStatusBadge status={application.status} /></td>
@@ -360,13 +371,13 @@ export function CitizenDashboard() {
           <div className="mt-3 space-y-2">
             {booked.map((application) => (
               <div key={application.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-4 py-3 text-sm">
-                <span className="font-medium text-gray-800">{serviceNames(application, catalog).subService} · {formatDate(application.appointment?.appointment_at)}</span>
+                <span className="font-medium text-gray-800">{serviceNames(application, catalog, locale).subService} · {formatDate(application.appointment?.appointment_at)}</span>
                 <button type="button" disabled={loadingSlots || bookingSlotKey !== null} onClick={() => void loadAvailableSlots(application)} className="text-xs font-semibold text-theme-link underline">{t("ex.appointment.viewBooking")}</button>
               </div>
             ))}
             {bookable.map((application) => (
               <div key={application.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm">
-                <span className="font-medium text-gray-800">{serviceNames(application, catalog).subService}</span>
+                <span className="font-medium text-gray-800">{serviceNames(application, catalog, locale).subService}</span>
                 <button type="button" disabled={loadingSlots || bookingSlotKey !== null} onClick={() => void loadAvailableSlots(application)} className="btn-theme rounded-lg px-3 py-1.5 text-xs font-semibold text-white">
                   {loadingSlots && appointmentApplicationKey === application.key ? <LoaderCircle className="size-3.5 animate-spin" /> : t("ex.appointment.bookNow")}
                 </button>

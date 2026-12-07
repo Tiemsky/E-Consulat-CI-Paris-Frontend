@@ -1,3 +1,4 @@
+import { storedLocale, translate } from "@/lib/i18n/translate";
 export type AuthUser = {
   name: string;
   first_name?: string | null;
@@ -56,12 +57,7 @@ const apiBaseUrl = (
 ).replace(/\/$/, "");
 
 function preferredLocale(): string {
-  if (typeof window === "undefined") return "fr";
-  try {
-    return window.localStorage.getItem("econsulat:locale") === "en" ? "en" : "fr";
-  } catch {
-    return "fr";
-  }
+  return storedLocale();
 }
 
 export async function authRequest<T>(
@@ -89,10 +85,7 @@ export async function authRequest<T>(
         : { body: options.body instanceof FormData ? options.body : JSON.stringify(options.body) }),
     });
   } catch {
-    throw new AuthApiError(
-      "Le service est momentanément inaccessible. Vérifiez votre connexion puis réessayez.",
-      0,
-    );
+    throw new AuthApiError(translate("api.unreachable"), 0);
   }
 
   options.onResponseHeaders?.(response.headers);
@@ -103,12 +96,10 @@ export async function authRequest<T>(
     const fields = payload.errors ?? {};
     const message =
       response.status === 429
-        ? preferredLocale() === "en"
-          ? "Too many requests. Please wait a minute and try again."
-          : "Trop de requêtes. Patientez une minute puis réessayez."
+        ? translate("api.tooMany")
         : (Object.values(fields)[0]?.[0] ?? payload.message);
     throw new AuthApiError(
-      message ?? "La demande n’a pas pu aboutir. Réessayez dans un instant.",
+      message ?? translate("api.failed"),
       response.status,
       fields,
       payload.verification_required === true,
@@ -140,17 +131,14 @@ export async function authDownload(
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch {
-    throw new AuthApiError(
-      "Le service est momentanément inaccessible. Vérifiez votre connexion puis réessayez.",
-      0,
-    );
+    throw new AuthApiError(translate("api.unreachable"), 0);
   }
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<unknown>;
     const message = Object.values(payload.errors ?? {})[0]?.[0] ?? payload.message;
     throw new AuthApiError(
-      message ?? "Le document n’a pas pu être téléchargé. Réessayez dans un instant.",
+      message ?? translate("api.downloadFailed"),
       response.status,
       payload.errors ?? {},
     );

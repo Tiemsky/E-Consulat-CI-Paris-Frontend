@@ -2,13 +2,23 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/locale-provider";
+import { localizedName, type NamedItem } from "@/lib/localized";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authRequest } from "@/lib/auth-api";
 import { ArrowLeft, ArrowRight, ExternalLink, LoaderCircle, Search } from "lucide-react";
 import { iconForLabel } from "./service-icons";
 import { JourneyShell } from "./journey-shell";
+export type FeeAmounts = {
+  currency: string;
+  service_amount_minor: number;
+  platform_amount_minor: number;
+  delivery_amount_minor: number;
+};
+export type ExternalPaymentLink = { label_fr: string; label_en: string; url: string };
 export type Configuration = {
+  coming_soon?: boolean;
+  external_payment_links?: ExternalPaymentLink[];
   key: string;
   slug: string;
   status: string;
@@ -20,20 +30,28 @@ export type Configuration = {
   allows_third_party?: boolean;
   delivery_available?: boolean;
   pickup_available?: boolean;
+  /** Vrai tant que la livraison FedEx n'est pas active : la livraison est proposée mais indisponible. */
+  delivery_coming_soon?: boolean;
   premium_available?: boolean;
-  sub_service?: { key: string; name_fr: string };
-  operation?: { name_fr: string };
-  fees?: { amount_minor: number; currency: string }[];
+  service?: NamedItem;
+  sub_service?: NamedItem & { key: string };
+  operation?: NamedItem;
+  embassy_payment?: { links?: ExternalPaymentLink[]; url: string; provider: string; qr_payload?: string; receipt_field_key?: string } | null;
+  /** Prestation payante (`paid`), gratuite (`free`) ou réglée hors plateforme (`external`). */
+  pricing_type?: "paid" | "free" | "external";
+  /** Tarifs en vigueur par vitesse ; `null` quand aucun tarif (gratuit, externe). */
+  fees?: Partial<Record<"normal" | "premium", FeeAmounts | null>>;
 };
-type Service = {
+type Service = NamedItem & {
   key: string;
-  name_fr: string;
   configurations: Configuration[];
 };
 
 type Choice = {
   key: string;
   label: string;
+  /** Libellé français, stable d'une langue à l'autre : il choisit l'icône. */
+  iconLabel: string;
   href?: string;
   configuration?: Configuration;
   detailCount?: { kind: "operations" | "procedures"; count: number };
@@ -43,13 +61,16 @@ const root = "/dashboard/services";
 
 function branch(
   key: string,
-  label: string,
+  item: NamedItem,
   configurations: Configuration[],
   href: string,
+  locale: string,
 ): Choice {
+  const label = localizedName(item, locale) ?? key;
+  const iconLabel = item.name_fr ?? label;
   if (configurations.length === 1)
-    return { key, label, configuration: configurations[0] };
-  return { key, label, href, detailCount: { kind: "operations", count: configurations.length } };
+    return { key, label, iconLabel, configuration: configurations[0] };
+  return { key, label, iconLabel, href, detailCount: { kind: "operations", count: configurations.length } };
 }
 
 function subServices(service: Service) {
@@ -64,6 +85,7 @@ function subServices(service: Service) {
 
 function choices(
   services: Service[],
+  locale: string,
   service?: Service,
   subKey?: string,
 ): Choice[] {
@@ -72,18 +94,19 @@ function choices(
       const href = `${root}/${item.key}`;
       const groups = subServices(item);
       if (item.configurations.length === 1)
-        return branch(item.key, item.name_fr, item.configurations, href);
+        return branch(item.key, item, item.configurations, href, locale);
       const [onlyGroup] = groups.size === 1 ? Array.from(groups.values()) : [];
       if (onlyGroup)
-        return branch(item.key, item.name_fr, item.configurations, `${href}/${onlyGroup.key}`);
+        return branch(item.key, item, item.configurations, `${href}/${onlyGroup.key}`, locale);
       return groups.size
         ? {
             key: item.key,
-            label: item.name_fr,
+            label: localizedName(item, locale) ?? item.key,
+            iconLabel: item.name_fr ?? item.key,
             href,
             detailCount: { kind: "procedures", count: groups.size },
           }
-        : branch(item.key, item.name_fr, item.configurations, href);
+        : branch(item.key, item, item.configurations, href, locale);
     });
   }
 
@@ -93,11 +116,12 @@ function choices(
     : Array.from(subServices(service).values()).map((sub) =>
         branch(
           sub.key,
-          sub.name_fr,
+          sub,
           service.configurations.filter(
             (config) => config.sub_service?.key === sub.key,
           ),
           `${href}/${sub.key}`,
+          locale,
         ),
       );
   const operations = service.configurations.filter((config) =>
@@ -105,19 +129,20 @@ function choices(
   );
   return [
     ...groups,
-    ...operations.map((config) => ({
-      key: config.key,
-      label:
-        config.operation?.name_fr ??
-        config.sub_service?.name_fr ??
-        service.name_fr,
-      configuration: config,
-    })),
+    ...operations.map((config) => {
+      const named = config.operation ?? config.sub_service ?? service;
+      return {
+        key: config.key,
+        label: localizedName(named, locale) ?? config.slug,
+        iconLabel: named.name_fr ?? config.slug,
+        configuration: config,
+      };
+    }),
   ];
 }
 
 export function ServiceCatalog({ selection }: { selection: string[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user, isCheckingSession, authenticatedRequest } = useAuth();
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
@@ -146,6 +171,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
   }, []);
 
   async function start(config: Configuration) {
+    if (config.coming_soon) return;
     setPending(config.key);
     setError("");
     try {
@@ -153,10 +179,10 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
         "/applications",
         { body: { service_configuration_key: config.key } },
       );
-      if (!result.data) throw new Error("Le dossier n’a pas pu être créé.");
+      if (!result.data) throw new Error(t("catalog.createFailedNoData"));
       router.push(`/dashboard/applications/${result.data.key}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "La création a échoué.");
+      setError(e instanceof Error ? e.message : t("catalog.createFailed"));
       setPending("");
     }
   }
@@ -169,19 +195,19 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
     (selection.length === 2 && !sub);
   const entries = invalid
     ? []
-    : choices(services, service, sub?.key).filter((item) =>
+    : choices(services, locale, service, sub?.key).filter((item) =>
         item.label
-          .toLocaleLowerCase("fr")
-          .includes(query.trim().toLocaleLowerCase("fr")),
+          .toLocaleLowerCase(locale)
+          .includes(query.trim().toLocaleLowerCase(locale)),
       );
   const singleSub = Boolean(service && subServices(service).size === 1);
   const backHref = sub && service && !singleSub ? `${root}/${service.key}` : service ? root : "/dashboard";
   const backLabel = sub && service && !singleSub
-    ? t("ex.service.backToService", { name: service.name_fr })
+    ? t("ex.service.backToService", { name: localizedName(service, locale) ?? service.key })
     : service
       ? t("ex.service.backToServices")
       : t("ex.sidebar.home");
-  const title = (singleSub ? service?.name_fr : sub?.name_fr) ?? service?.name_fr ?? t("ex.sidebar.services");
+  const title = localizedName(singleSub ? service : sub, locale) ?? localizedName(service, locale) ?? t("ex.sidebar.services");
   const subtitle = sub ? t("ex.operation.pageSubtitle") : t("ex.service.selectService");
 
   return (
@@ -216,8 +242,8 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
           <div className="procedure-grid">
             {entries.map((item) => {
               const config = item.configuration;
-              const Icon = iconForLabel(item.label);
-              const active = config?.status === "active";
+              const Icon = iconForLabel(item.iconLabel);
+              const active = !config?.coming_soon && config?.status === "active";
               const external = active && config.application_mode !== "internal" && config.external_url;
               const available = active && config.form_url;
               const cardClass = "procedure-choice group";
@@ -225,9 +251,12 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
                 <>
                   <span className="procedure-choice-icon"><Icon className="size-6" aria-hidden="true" /></span><div className="min-w-0 flex-1">
                   <h2 className="text-foreground">{item.label}</h2>
+                  {config?.coming_soon ? <p className="mt-1 text-sm text-muted-foreground">{t("ex.service.comingSoonMessage")}</p> : null}
                   {item.detailCount ? <p className="mt-1 text-sm text-muted-foreground">{t(item.detailCount.kind === "operations" ? "ex.service.operations" : "ex.service.procedures", { count: item.detailCount.count })}</p> : null}
                   <span className="procedure-choice-action">
-                    {item.href ? (
+                    {config?.coming_soon ? (
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">{t("ex.service.comingSoon")}</span>
+                    ) : item.href ? (
                       <>{t("ex.service.viewDetails")} <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" /></>
                     ) : external ? (
                       <>{t("ex.service.external")} <ExternalLink className="size-4" aria-hidden="true" /></>
@@ -242,7 +271,7 @@ export function ServiceCatalog({ selection }: { selection: string[] }) {
               if (item.href) return <Link key={item.key} href={item.href} className={cardClass}>{content}</Link>;
               if (external) return <a key={item.key} href={external} target="_blank" rel="noopener noreferrer" className={cardClass}>{content}</a>;
               if (available) return <button key={item.key} type="button" disabled={!!pending} onClick={() => void start(config)} className={cardClass}>{content}</button>;
-              return <div key={item.key} className={`${cardClass} bg-muted`}>{content}</div>;
+              return <div key={item.key} aria-disabled="true" className={`${cardClass} cursor-not-allowed bg-muted`}>{content}</div>;
             })}
           </div>
         </>

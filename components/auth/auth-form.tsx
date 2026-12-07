@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,7 @@ export function PasswordField({
   hint?: string;
   minLength?: number;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const id = useId();
   const errorId = `${id}-error`;
@@ -109,7 +111,7 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+          aria-label={visible ? t("auth.password.hide") : t("auth.password.show")}
           aria-pressed={visible}
           className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground transition hover:text-[#145c40] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#16824a]"
         >
@@ -131,9 +133,10 @@ export function OtpField({
   onChange: (value: string) => void;
   error?: string;
 }) {
+  const { t } = useI18n();
   return (
     <AuthField
-      label="Code à 6 chiffres"
+      label={t("auth.otp.label")}
       name="otp"
       value={value}
       onChange={(input) => onChange(input.replace(/\D/g, "").slice(0, 6))}
@@ -149,7 +152,7 @@ export function OtpField({
 export function AsyncButton({
   children,
   pending,
-  pendingLabel = "Traitement en cours…",
+  pendingLabel,
   variant = "primary",
   disabled = false,
   type = "submit",
@@ -163,6 +166,8 @@ export function AsyncButton({
   type?: "submit" | "button";
   onClick?: () => void;
 }) {
+  const { t } = useI18n();
+  const busyLabel = pendingLabel ?? t("auth.busy");
   return (
     <Button
       type={type}
@@ -179,8 +184,8 @@ export function AsyncButton({
       )}
     >
       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-      <span>{pending ? pendingLabel : children}</span>
-      {pending ? <span className="sr-only" role="status">{pendingLabel}</span> : null}
+      <span>{pending ? busyLabel : children}</span>
+      {pending ? <span className="sr-only" role="status">{busyLabel}</span> : null}
     </Button>
   );
 }

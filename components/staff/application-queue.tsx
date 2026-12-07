@@ -111,7 +111,7 @@ function QueueSection({ speed, queue, queues, statuses, status, search, openedAt
                       <td className="px-3 py-3 text-gray-700">{application.submitted_by?.is_self ? t("staff.submitted-by.self") : (application.submitted_by?.name || "-")}</td>
                       <td className="max-w-56 truncate px-4 py-3 text-gray-700" title={application.applicant?.email ?? undefined}>{application.applicant?.email || "-"}</td>
                       <td className="px-3 py-3 font-medium text-gray-900">{serviceLabel(application.service_configuration_key)}</td>
-                      <td className="px-3 py-3"><div className="grid w-36 [&>*]:w-full [&>*]:justify-center"><StatusBadge status={application.status} /></div></td>
+                      <td className="px-3 py-3"><StatusBadge status={application.status} /></td>
                       <td className="px-3 py-3">
                         <Link href={href} className={`inline-flex min-h-11 w-52 items-center justify-center gap-1.5 rounded-lg border px-4 text-sm font-semibold transition ${waitingForRole ? "border-(--theme-primary) bg-white text-(--theme-primary) hover:bg-[#edf2ee]" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>
                           {t(actionKey)}<ArrowRight className="size-4" aria-hidden />

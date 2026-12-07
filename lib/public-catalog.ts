@@ -1,8 +1,8 @@
 import "server-only";
 
-export type PublicFamily = { slug: string; name: string; kind: "operations" | "procedures"; count: number };
+export type PublicFamily = { slug: string; name: string; nameEn: string; kind: "operations" | "procedures"; count: number };
 
-type ApiService = { slug: string; name_fr: string; configurations?: Array<{ sub_service?: { slug: string } }> };
+type ApiService = { slug: string; name_fr: string; name_en?: string; configurations?: Array<{ sub_service?: { slug: string } }> };
 
 // Server-side calls cannot use the relative /api/v1 of the browser: API_INTERNAL_URL is an absolute address read at runtime.
 const apiBaseUrl = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002/api/v1").replace(/\/$/, "");
@@ -21,8 +21,8 @@ export async function fetchPublicFamilies(): Promise<PublicFamily[] | null> {
       const subServices = new Set(configurations.map((configuration) => configuration.sub_service?.slug)).size;
       // Même règle que le catalogue de l'espace connecté : une famille à un seul sous-service compte ses opérations.
       return subServices === 1
-        ? { slug: service.slug, name: service.name_fr, kind: "operations" as const, count: configurations.length }
-        : { slug: service.slug, name: service.name_fr, kind: "procedures" as const, count: subServices };
+        ? { slug: service.slug, name: service.name_fr, nameEn: service.name_en || service.name_fr, kind: "operations" as const, count: configurations.length }
+        : { slug: service.slug, name: service.name_fr, nameEn: service.name_en || service.name_fr, kind: "procedures" as const, count: subServices };
     });
   } catch {
     return null;

@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { AsyncButton } from "@/components/auth/auth-form";
+import { useI18n } from "@/components/i18n/locale-provider";
 import { useAuth } from "@/components/auth/auth-provider";
 
 type Card = { mount: (node: HTMLElement) => void; destroy: () => void };
@@ -22,7 +23,7 @@ declare global {
 type PaymentAttempt = {
   payment_key: string;
   client_secret?: string | null;
-  payment_status: string;
+  payment_status: "pending" | "paid" | "cancelled";
   amount_minor: number;
   currency: string;
 };
@@ -46,6 +47,7 @@ export function ApplicationPayment({
   resume = false,
 }: Props) {
   const { authenticatedRequest } = useAuth();
+  const { t, locale } = useI18n();
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +62,7 @@ export function ApplicationPayment({
   /** Réserve (ou retrouve) la tentative de paiement ; le back renvoie la même tant qu'elle est en cours. */
   async function reserve(): Promise<PaymentAttempt> {
     const response = await authenticatedRequest<PaymentAttempt>(base, { body: {} });
-    if (!response.data) throw new Error("Paiement indisponible");
+    if (!response.data) throw new Error(t("pay.unavailable"));
     attempt.current = response.data;
     return response.data;
   }
@@ -71,31 +73,29 @@ export function ApplicationPayment({
     try {
       await beforePayment();
       if (!publicKey || !window.Stripe) {
-        throw new Error(
-          "Le paiement par carte est momentanément indisponible. Votre brouillon est enregistré.",
-        );
+        throw new Error(t("pay.cardUnavailable"));
       }
       const reserved = await reserve();
-      if (["paid", "waived"].includes(reserved.payment_status)) {
+      if (reserved.payment_status === "paid") {
         onPaid();
         return;
       }
       setAmount(
-        new Intl.NumberFormat("fr-FR", {
+        new Intl.NumberFormat(locale === "en" ? "en-GB" : "fr-FR", {
           style: "currency",
           currency: reserved.currency,
         }).format(reserved.amount_minor / 100),
       );
       stripe.current = window.Stripe(publicKey);
       if (!stripe.current || !mount.current) {
-        throw new Error("Le formulaire de paiement ne peut pas être chargé.");
+        throw new Error(t("pay.formFailed"));
       }
       card.current?.destroy();
       card.current = stripe.current.elements().create("card");
       card.current.mount(mount.current);
       setReady(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Le paiement a échoué.");
+      setError(e instanceof Error ? e.message : t("pay.failed"));
     } finally {
       setPending(false);
     }
@@ -107,22 +107,22 @@ export function ApplicationPayment({
     try {
       const current = attempt.current;
       if (!stripe.current || !card.current || !current?.client_secret) {
-        throw new Error("Préparez le paiement avant de continuer.");
+        throw new Error(t("pay.prepareFirst"));
       }
       const result = await stripe.current.confirmCardPayment(current.client_secret, {
         payment_method: { card: card.current },
       });
-      if (result.error) throw new Error(result.error.message ?? "Paiement refusé");
-      const confirmed = await authenticatedRequest<{ payment_status: string }>(
+      if (result.error) throw new Error(result.error.message ?? t("pay.declined"));
+      const confirmed = await authenticatedRequest<Pick<PaymentAttempt, "payment_status">>(
         `${base}/${current.payment_key}/confirm`,
         { body: {} },
       );
-      if (!["paid", "waived"].includes(confirmed.data?.payment_status ?? "")) {
-        throw new Error("Confirmation en cours. Réessayez pour actualiser le paiement.");
+      if (confirmed.data?.payment_status !== "paid") {
+        throw new Error(t("pay.confirming"));
       }
       onPaid();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Paiement non confirmé");
+      setError(e instanceof Error ? e.message : t("pay.notConfirmed"));
     } finally {
       setPending(false);
     }
@@ -140,7 +140,7 @@ export function ApplicationPayment({
       setReady(false);
       onCancelled();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Annulation impossible.");
+      setError(e instanceof Error ? e.message : t("pay.cancelFailed"));
     } finally {
       setPending(false);
     }
@@ -149,20 +149,20 @@ export function ApplicationPayment({
   return (
     <div className="ex-app space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-5">
       <Script src="https://js.stripe.com/v3/" strategy="afterInteractive" />
-      <p className="text-base font-bold text-gray-800">Paiement sécurisé par carte {amount}</p>
+      <p className="text-base font-bold text-gray-800">{t("pay.secureCard", { amount })}</p>
       {error ? (
         <p role="alert" className="text-sm text-red-800">
           {error}
         </p>
       ) : null}
       <div ref={mount} className={ready ? "rounded-xl border-2 border-gray-300 bg-white p-4" : ""} />
-      <p className="text-xs text-muted-foreground">Paiement sécurisé par Stripe. Vos données bancaires ne transitent jamais par nos serveurs.</p>
+      <p className="text-xs text-muted-foreground">{t("pay.stripeNote")}</p>
       <AsyncButton type="button" pending={pending} onClick={() => void (ready ? pay() : prepare())}>
-        {ready ? "Payer et confirmer" : resume ? "Reprendre le paiement" : "Préparer le paiement"}
+        {ready ? t("pay.confirm") : resume ? t("pay.resume") : t("pay.prepare")}
       </AsyncButton>
       {ready || resume ? (
         <AsyncButton type="button" variant="secondary" pending={pending} onClick={() => void cancel()}>
-          Annuler le paiement
+          {t("pay.cancel")}
         </AsyncButton>
       ) : null}
     </div>

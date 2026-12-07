@@ -1,3 +1,5 @@
+import type { NamedItem } from "@/lib/localized";
+
 export type ApplicationStatus =
   | "draft" | "awaiting_payment" | "submitted" | "in_review" | "returned"
   | "approved" | "rejected" | "accepted" | "validated";
@@ -14,7 +16,16 @@ export type StaffApplication = {
   applicant?: { first_name: string; last_name: string; full_name: string | null; email: string | null };
   submitted_by?: { is_self: boolean; name: string | null; email: string | null };
   has_issued_document?: boolean;
-  fee?: { currency?: string; amount_minor?: number } | null;
+  fee?: {
+    fee_key?: string;
+    currency?: string;
+    service_amount_minor?: number;
+    platform_amount_minor?: number;
+    delivery_amount_minor?: number;
+    amount_minor?: number;
+    speed_type?: "normal" | "premium";
+    delivery_type?: string;
+  } | null;
   appointment?: { appointment_at: string; checked_in_at?: string | null; slot_key?: string | null } | null;
   payload?: Record<string, unknown>;
   form_schema?: { steps?: SchemaStep[] };
@@ -27,12 +38,13 @@ export type SchemaField = {
   field_key: string;
   type: string;
   label_fr?: string;
+  label_en?: string;
   label?: string;
-  options?: Array<{ value: string; label_fr?: string; label?: string }>;
+  options?: Array<{ value: string; label_fr?: string; label_en?: string; label?: string }>;
   sub_fields?: SchemaField[];
 };
 
-export type SchemaStep = { slug: string; title_fr?: string; fields: SchemaField[] };
+export type SchemaStep = { slug: string; title_fr?: string; title_en?: string; fields: SchemaField[] };
 
 export type StaffStats = {
   total: number;
@@ -76,12 +88,13 @@ export type CatalogService = {
   key: string;
   slug: string;
   name?: string;
+  name_en?: string;
   name_fr?: string;
   configurations?: Array<{
     key: string;
     slug: string;
-    service?: { name_fr?: string; name?: string } | null;
-    sub_service?: { name_fr?: string; name?: string } | null;
-    operation?: { name_fr?: string; name?: string } | null;
+    service?: NamedItem | null;
+    sub_service?: NamedItem | null;
+    operation?: NamedItem | null;
   }>;
 };
