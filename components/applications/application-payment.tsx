@@ -23,7 +23,7 @@ declare global {
 type PaymentAttempt = {
   payment_key: string;
   client_secret?: string | null;
-  payment_status: string;
+  payment_status: "pending" | "paid" | "cancelled";
   amount_minor: number;
   currency: string;
 };
@@ -76,7 +76,7 @@ export function ApplicationPayment({
         throw new Error(t("pay.cardUnavailable"));
       }
       const reserved = await reserve();
-      if (["paid", "waived"].includes(reserved.payment_status)) {
+      if (reserved.payment_status === "paid") {
         onPaid();
         return;
       }
@@ -113,11 +113,11 @@ export function ApplicationPayment({
         payment_method: { card: card.current },
       });
       if (result.error) throw new Error(result.error.message ?? t("pay.declined"));
-      const confirmed = await authenticatedRequest<{ payment_status: string }>(
+      const confirmed = await authenticatedRequest<Pick<PaymentAttempt, "payment_status">>(
         `${base}/${current.payment_key}/confirm`,
         { body: {} },
       );
-      if (!["paid", "waived"].includes(confirmed.data?.payment_status ?? "")) {
+      if (confirmed.data?.payment_status !== "paid") {
         throw new Error(t("pay.confirming"));
       }
       onPaid();

@@ -64,7 +64,7 @@ type Field = {
   description_en?: string;
   laravel_rules?: string[];
   conditional?: Condition;
-  options?: Array<{ value: string; label_fr?: string; label_en?: string; label?: string; description_fr?: string; description_en?: string }>;
+  options?: Array<{ disabled?: boolean; coming_soon?: boolean; value: string; label_fr?: string; label_en?: string; label?: string; description_fr?: string; description_en?: string }>;
   sub_fields?: Field[];
   source?: string;
 };
@@ -769,7 +769,10 @@ export function ApplicationJourney({
   const title =
     (config && configurationLabel(config, locale)) || t("ex.application.defaultTitle");
   const lastStep = step >= total - 1;
-  const deliveryComingSoon = Boolean(app?.delivery_coming_soon ?? config?.delivery_coming_soon);
+  const deliveryField = current?.fields.find((field) => field.field_key === "delivery_type");
+  const deliveryOption = deliveryField?.options?.find((option) => option.value === "delivery");
+  const showDeliveryOption = deliveryField ? Boolean(deliveryOption) : Boolean((app?.delivery_available ?? config?.delivery_available) || (app?.delivery_coming_soon ?? config?.delivery_coming_soon));
+  const deliveryComingSoon = showDeliveryOption && Boolean(deliveryOption?.coming_soon ?? app?.delivery_coming_soon ?? config?.delivery_coming_soon);
   const showPayButton = editable && lastStep && !canSubmit && paymentDue && Boolean(config?.payment_enabled);
   const builtIn = ["speed", "delivery", "beneficiary", "payment", "final-review"].includes(current?.slug ?? "");
   return (
@@ -927,8 +930,8 @@ export function ApplicationJourney({
                             : []),
                           ...(deliveryComingSoon
                             ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.comingSoon"), icon: Truck, disabled: true }]
-                            : config?.delivery_available
-                              ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck }]
+                            : showDeliveryOption
+                              ? [{ value: "delivery", label: t("ex.delivery.delivery"), help: t("ex.delivery.deliveryHelp"), icon: Truck, disabled: deliveryOption?.disabled }]
                               : []),
                         ]}
                       />
